@@ -4,8 +4,6 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.compat.iris.IrisScopePipelineCompat;
 import com.tacz.guns.config.client.RenderConfig;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -49,7 +47,6 @@ import java.util.Set;
  * <p>只在 {@code ScopePipDebugGpuMem} 打开时工作，默认关闭。每 600 帧一次、预算封顶，
  * 稳态开销可忽略。</p>
  */
-@OnlyIn(Dist.CLIENT)
 public final class ScopePipResourceProbe {
 
     private static final int PULSE_FRAMES = 600;

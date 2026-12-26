@@ -1,7 +1,5 @@
 package com.tacz.guns.client.gui;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import com.tacz.guns.mixin.client.ScreenAccessor;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.TimelessAPI;
@@ -40,7 +38,6 @@ import net.minecraft.world.item.ItemStack;
 import java.util.*;
 import com.tacz.guns.client.network.ClientNetworkCompat;
 
-@OnlyIn(Dist.CLIENT)
 public class GunRefitScreen extends Screen {
     public static final Identifier SLOT_TEXTURE = Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "textures/gui/refit_slot.png");
     public static final Identifier TURN_PAGE_TEXTURE = Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "textures/gui/refit_turn_page.png");
