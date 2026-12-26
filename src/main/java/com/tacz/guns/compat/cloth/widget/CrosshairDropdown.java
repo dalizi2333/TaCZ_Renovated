@@ -19,7 +19,7 @@ public class CrosshairDropdown {
             return null;
         }, id -> Component.literal(id.toString())) {
             @Override
-            public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int x, int y, int width, int height, float delta) {
+            public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
                 this.textFieldWidget.setX(x + 4);
                 this.textFieldWidget.setY(y + 6);
                 this.textFieldWidget.setWidth(width - 4 - 20);
@@ -39,7 +39,9 @@ public class CrosshairDropdown {
             public DropdownBoxEntry.SelectionCellElement<CrosshairType> create(CrosshairType selection) {
                 return new DropdownBoxEntry.DefaultSelectionCellElement<>(selection, this.toTextFunction) {
                     @Override
-                    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int x, int y, int width, int height, float delta) {
+                    public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+                        int mouseX = graphics.mouseX();
+                        int mouseY = graphics.mouseY();
                         this.rendering = true;
                         this.x = x;
                         this.y = y;
@@ -50,7 +52,7 @@ public class CrosshairDropdown {
                             graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xff191919);
                         }
                         FormattedCharSequence text = this.toTextFunction.apply(this.r).getVisualOrderText();
-                        int color = isHover ? 0xffffff : 0x888888;
+                        int color = isHover ? 0xffffffff : 0xff888888;
                         graphics.text(Minecraft.getInstance().font, text, (int) (x + 6 + 18), (int) (y + 6), color, false);
 
                         Identifier location = CrosshairType.getTextureLocation(this.r);

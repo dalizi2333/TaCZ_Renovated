@@ -68,23 +68,9 @@ repositories {
         url = "https://api.modrinth.com/maven"
         content { includeGroup "maven.modrinth" }
     }
-    // Optional recipe-viewer compile APIs. Runtime use remains conditional on the
-    // corresponding mod being installed by the player.
     maven {
         name = "CurseMaven"
         url = "https://www.cursemaven.com"
-    }
-    maven {
-        name = "Architectury"
-        url = "https://maven.architectury.dev"
-    }
-    maven {
-        name = "Shedaniel"
-        url = "https://maven.shedaniel.me"
-    }
-    maven {
-        name = "BlameJared"
-        url = "https://maven.blamejared.com"
     }
 }
 
@@ -241,23 +227,15 @@ dependencies {
     // Jar-in-Jar embeds MAE for the distributed mod. CI compiled it; packaged
     // metadata and actual launcher/runtime behavior require separate verification.
 
-    // 26.3 recipe viewers: JEI 31.0.0.5 for NeoForge (jei-26.3-neoforge, beta channel —
-    // the exact build the sister Fabric 26.3 line validated in-game).
-    // Newer builds exist (stable tag v31.7.0, beta 31.8.0.48 per the sister's
-    // 2026-09-30 verification) but the exact maven build coordinate cannot be
-    // resolved from this sandbox; keep the in-game-validated pin for now.
-    compileOnly "mezz.jei:jei-26.3-neoforge:${jei_neoforge_version}"
+    // Optional compile APIs, all resolved from the Modrinth maven in their 26.4 NeoForge builds
+    // (versions in gradle.properties). Runtime stays optional — installed by the player.
+    // JEI and REI are recipe viewers; Architectury is REI's API dependency.
+    compileOnly "maven.modrinth:jei:${jei_neoforge_version}"
+    compileOnly "maven.modrinth:rei:${rei_version}"
+    compileOnly "maven.modrinth:architectury-api:${architectury_version}"
 
-    // REI — inherited 26.3.823 NeoForge coordinate (artifact resolution unverified here; the same
-    // version the Fabric sister line uses; REI's 26.3 branch targets
-    // platforms=fabric,neoforge). Architectury 22.0.3 is REI's API dependency
-    // (maven.architectury.dev). Runtime stays optional — installed by the player.
-    compileOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
-    compileOnly "dev.architectury:architectury-neoforge:${architectury_version}"
-
-    // Cloth Config — optional at runtime (config screen). 26.3.159 (2026-09-30 bump;
-    // REI's 26.3 branch and the sister line both reference 26.3.159).
-    compileOnly "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_neoforge_version}"
+    // Cloth Config — config screen.
+    compileOnly "maven.modrinth:cloth-config:${cloth_config_neoforge_version}"
 
     // ZigyTheBird Player Animation Library (PAL) — optional at runtime
     // (modid player_animation_library); drives TACZ third-person gun animations.
