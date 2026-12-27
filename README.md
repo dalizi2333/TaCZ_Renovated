@@ -13,8 +13,8 @@
 
 本仓库把 TaCZ 移植到 **Minecraft 26.1.2 NeoForge**。游戏语义来自姊妹项目
 [TaCZ Refabricated Unofficial](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial)
-（Fabric 26.x / 1.21.11 移植）的 26.1.2 分支；本仓库当前发布版本为
-**`1.2.0+neoforge.26.1.2.R1`**（2026-12-25 发布 / 2026-12-26 以 R1 重发，tag `26.1.2的mod文件_1.2.0_R1`；
+（Fabric 26.x / 1.21.11 移植）的 26.1.2 分支；本仓库当前源码版本为
+**`1.2.0+neoforge.26.1.2.R1-hotfix`**（2026-12-27 热修：同步 PR #92 脚本沙箱安全修复与 PR #91 低帧率连射修复；上一发布 R1，2026-12-25 发布 / 2026-12-26 以 R1 重发，tag `26.1.2的mod文件_1.2.0_R1`；
 包含 1.2.0 全量语义 + 源码级等价审计补齐、**LRTactical 全量模块**、**2026-12-25 渲染修复**，
 以及射击链路、开镜 FOV、目镜绘制优先级、枪口火光辐射与配置/语言键等热修）。
 本线独有的移植坑见
@@ -28,7 +28,7 @@
 
 | Minecraft | 加载器 | 状态 |
 |---|---|---|
-| **26.1.2** | NeoForge | **本仓库默认分支**（`1.2.0+neoforge.26.1.2.R1` 已发布，tag `26.1.2的mod文件_1.2.0_R1`；包含 LRTactical 全量模块、12-25 渲染修复与射击/瞄具/配置热修；发布文件见 [Releases](https://github.com/q14433686-arch/TaCZ_Renovated/releases) 与 [CurseForge 1663324](https://www.curseforge.com/minecraft/mc-mods/unofficial-tacz-renovated)） |
+| **26.1.2** | NeoForge | **本仓库默认分支**（`1.2.0+neoforge.26.1.2.R1-hotfix` 当前源码；上一发布 R1：`1.2.0+neoforge.26.1.2.R1`，tag `26.1.2的mod文件_1.2.0_R1`；包含 LRTactical 全量模块、12-25 渲染修复与射击/瞄具/配置热修；发布文件见 [Releases](https://github.com/q14433686-arch/TaCZ_Renovated/releases) 与 [CurseForge 1663324](https://www.curseforge.com/minecraft/mc-mods/unofficial-tacz-renovated)） |
 | **26.2** | NeoForge | [`26.2` 分支](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.2)（`1.2.0+neoforge.26.2.R1` 已发布） |
 | **1.21.11** | NeoForge | [`1.21.11` 分支](https://github.com/q14433686-arch/TaCZ_Renovated/tree/1.21.11)（`1.2.0+neoforge.1.21.11.R1` 已发布） |
 | **26.3** | NeoForge | [`26.3` 分支](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.3)（`1.2.0+neoforge.26.3.R1` 已发布） |
@@ -45,7 +45,7 @@
 | 加载器 | **NeoForge 26.1.2.x**（release 通道；开发基于 26.1.2.97） |
 | Java | 游戏侧随 NeoForge 安装器（源码构建需 JDK 25） |
 | 硬依赖 | **无**（不需要 Fabric API / Forge Config API Port，配置走 NeoForge 原生） |
-| 本 mod | **`1.2.0+neoforge.26.1.2.R1`** |
+| 本 mod | **`1.2.0+neoforge.26.1.2.R1-hotfix`** |
 
 可选集成（Cloth Config 图形配置、Iris 光影、Player Animation Library 第三人称动画、
 Controllable、Shoulder Surfing、JEI/REI、Carry On、FirstPerson Model）的
