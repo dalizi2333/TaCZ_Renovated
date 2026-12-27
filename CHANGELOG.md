@@ -4,6 +4,7 @@
 `>=1.1.8` 排序；禁止改用 `-neoforge...` pre-release。
 
 ### 1.2.0+neoforge.26.2.R1-hotfix — 2026-12-27
+- **展示柜**：上锁/解锁手势对齐官方 1.2.0-hotfix2，改为潜行 + 主手空手（`GunDisplayCaseBlock` / `DisplayRackInteractions`），主手持物或副手交互保持原版行为；补齐首轮 `R1-hotfix` 遗漏的官方 Java 修复并撤回旧 Release/tag 同版本重发。
 
 - **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。
 - **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，保留本线 `CompletableFuture`/`ScheduledFuture` 实现，附 `ClientActionTasksTest`）。
