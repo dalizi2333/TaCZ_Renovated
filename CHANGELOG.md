@@ -3,6 +3,11 @@
 版本号格式：`<mod-semver>+neoforge.<mc>.<标签>`。`+` 后是 SemVer build metadata，
 不参与排序；不要把它改成 `-neoforge...` pre-release。
 
+## 1.2.0+neoforge.26.3.R1-hotfix — 2026-12-27
+
+- **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest` 并更新 `ReloadContractTest`）。
+- **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，附 `ClientActionTasksTest`）。
+
 ## 1.2.0+neoforge.26.3.R1 — 2026-12-25 / 2026-12-26 重发（已发布；tag `26.3的mod文件_1.2.0_R1`；姊妹线 1.2.0 同步）
 
 > **2026-12-26 R1 重发布修订**：`ScopeThermalExperimentalDepthCompensation` 改为**默认开启**

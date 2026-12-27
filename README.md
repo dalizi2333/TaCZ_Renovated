@@ -177,7 +177,7 @@ Not Enough Animations 无 26.3 文件，兼容桥保持 dormant。逐项坐标�
 
 ## 7. 枪包版本约束
 
-Mod 的 id 是 `tacz`，当前版本为 `1.2.0+neoforge.26.3.R1`。
+Mod 的 id 是 `tacz`，当前版本为 `1.2.0+neoforge.26.3.R1-hotfix`。
 
 - **`1.2.0`** 是 Mod 自身的 SemVer 版本；`+neoforge.26.3.R1` 是加载器、
   游戏版本和标签的 build metadata，不参与版本排序。因此 `>=1.1.8` 和
