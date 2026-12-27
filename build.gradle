@@ -423,6 +423,21 @@ tasks.register("carryOnTransformTest", JavaExec) {
 }
 tasks.named("check") {
     dependsOn "meshRenderPassTest", "targetProfileTest", "targetBlockEntitiesTest",
-            "workbenchRecipeValidationTest", "carryOnPickupTest", "carryOnTransformTest"
+            "workbenchRecipeValidationTest", "carryOnPickupTest", "carryOnTransformTest",
+            "clientActionTest"
+}
+
+// Exercise the shot scheduler without a running client (PR #91).
+def clientActionTestClasses = layout.buildDirectory.dir("classes/clientActionTest")
+tasks.register("compileClientActionTest", JavaCompile) {
+    source files("src/main/java/com/tacz/guns/client/gameplay/ClientActionTasks.java",
+            "tests/client-action/ClientActionTasksTest.java")
+    classpath = files()
+    destinationDirectory = clientActionTestClasses
+}
+tasks.register("clientActionTest", JavaExec) {
+    dependsOn "compileClientActionTest"
+    classpath = files(clientActionTestClasses)
+    mainClass = "com.tacz.guns.client.gameplay.ClientActionTasksTest"
 }
 
