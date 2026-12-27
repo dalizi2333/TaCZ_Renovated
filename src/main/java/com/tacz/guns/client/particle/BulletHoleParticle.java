@@ -1,7 +1,5 @@
 package com.tacz.guns.client.particle;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.client.resource.GunDisplayInstance;
@@ -253,7 +251,6 @@ public class BulletHoleParticle extends SingleQuadParticle {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Provider implements ParticleProvider<BulletHoleOption> {
         private final java.util.Set<SoundEvent> soundsThisTick = new java.util.HashSet<>();
         private long lastTick = Long.MIN_VALUE;

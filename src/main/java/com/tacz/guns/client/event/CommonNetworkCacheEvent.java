@@ -1,7 +1,6 @@
 package com.tacz.guns.client.event;
 
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import com.tacz.guns.client.gameplay.LocalPlayerDataHolder;
 import com.tacz.guns.client.resource.ClientIndexManager;
 import com.tacz.guns.client.network.ClientPacketHandlers;

@@ -2,8 +2,6 @@ package com.tacz.guns.util;
 
 import com.tacz.guns.compat.iris.IrisCompat;
 import com.tacz.guns.config.client.RenderConfig;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.minecraft.util.LightCoordsUtil;
 
 /**
@@ -17,7 +15,6 @@ import net.minecraft.util.LightCoordsUtil;
  *
  * <p>这是供不同光影包对照的选项，不代表已经修复日月亮度或遮挡问题。</p>
  */
-@OnlyIn(Dist.CLIENT)
 public final class IlluminatedLights {
 
     public static final int FULL_BRIGHT = 0xF000F0;

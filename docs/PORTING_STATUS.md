@@ -4,6 +4,7 @@
 
 - **继承关系**：代码与资源直接继承自玩家实机验证通过的 26.4 R1（`1.2.0+neoforge.26.4.R1`），仅升级 Minecraft/NeoForge 版本 pin、枪包转换目标（`TARGET` 与 `target_minecraft` → `26.4.1`）与默认枪包 `minecraft` 依赖（`[26.4.1]`）；`OVERLAY` 保持 `compat_26_4`。
 - **验证状态（如实）**：本地静态门禁（`--strict`、方块守卫 4 脚本、热成像 UI 测试）通过；正式构建/JUnit/隔离契约由 GitHub Actions 与本仓 release 门禁执行。**26.4.1 NeoForge 客户端实机、光影与专服 L0–L3 矩阵尚未实测**（本机 26.4.1 实例均为 Fabric，不能加载 NeoForge jar）。
+- **未发布的后续改动**：官方 1.2.0-hotfix2 同步与 Cloth Config 26.4 适配，证据与验证范围见 [`records/HOTFIX2_SYNC_26_4_1_20261226.md`](records/HOTFIX2_SYNC_26_4_1_20261226.md)。
 - **详细清单**：发布验证范围见 [`publish/RELEASE_NOTES.md`](publish/RELEASE_NOTES.md)；26.4.1 升级核对与独有坑见 [`records/PITFALLS_26_4_1_20261225.md`](records/PITFALLS_26_4_1_20261225.md)。
 
 > 以下为 **26.4 线（`1.2.0+neoforge.26.4.R1`）** 的历史移植与验证记录存档（保留备查；其中“当前源码版本”指 26.4 线的版本，26.4.1 的当前版本以本节顶部为准）。

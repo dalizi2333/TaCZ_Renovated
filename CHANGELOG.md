@@ -3,6 +3,15 @@
 版本号格式：`<mod-semver>+neoforge.<mc>.<标签>`。`+` 后是 SemVer build metadata，
 不参与排序；不要把它改成 `-neoforge...` pre-release。
 
+## 未发布（基于 `1.2.0+neoforge.26.4.1.R1`）
+
+- **安全**：同步官方 TACZ 1.2.0-hotfix2 的脚本沙箱修复。枪包脚本不能再通过 `require` 加载 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`。单个脚本出错不再影响其余脚本加载。
+- **默认枪包**：补齐官方 1.2.0-hotfix2 中本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
+- **配置界面**：适配 Cloth Config 26.4 变更后的控件方法签名；准星下拉框文字改用不透明颜色。
+- **启动警告**：移除已无作用的 `@OnlyIn` 注解；`logoFile` 改为 `bannerFile` / `iconFile`。
+- **构建**：JEI、REI、Architectury、Cloth Config 的可选编译依赖改为 Modrinth 上的 26.4 版本。
+- API 证据与验证范围见 [`docs/records/HOTFIX2_SYNC_26_4_1_20261226.md`](docs/records/HOTFIX2_SYNC_26_4_1_20261226.md)。
+
 ## 1.2.0+neoforge.26.4.1.R1（已发布，2026-12-25 / 2026-12-26 重发；tag `26.4.1的mod文件_1.2.0_R1`）
 
 > **2026-12-26 R1 重发**：维护者下架旧 R1 Release 与 tag 后，26.4.1 线并入主仓 TaCZ_Renovated 的 26.4.1 分支并以同一版本号重发（R1，无 hotfix）；源码/资源与 12-25 R1 相同，仅仓库归属与文案同步更新。

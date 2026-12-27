@@ -4,7 +4,6 @@ import com.google.common.collect.Maps;
 import com.tacz.guns.client.resource.pojo.display.gun.Rangefinder;
 import org.jetbrains.annotations.Nullable;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.minecraft.locale.Language;
 import net.minecraft.world.item.ItemStack;
 

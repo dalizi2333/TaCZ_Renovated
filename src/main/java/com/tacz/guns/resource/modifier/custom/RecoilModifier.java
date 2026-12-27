@@ -15,8 +15,6 @@ import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.resource.pojo.data.gun.GunRecoil;
 import com.tacz.guns.resource.pojo.data.gun.GunRecoilKeyFrame;
 import it.unimi.dsi.fastutil.Pair;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -83,7 +81,6 @@ public class RecoilModifier implements IAttachmentModifier<Pair<Modifier, Modifi
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public List<DiagramsData> getPropertyDiagramsData(ItemStack gunItem, GunData gunData, AttachmentCacheProperty cacheProperty) {
         ParameterizedCachePair<Float, Float> propertyCache = cacheProperty.getCache(RecoilModifier.ID);
         // Use the same base sample as the cache, including zero for an omitted axis.
@@ -115,7 +112,6 @@ public class RecoilModifier implements IAttachmentModifier<Pair<Modifier, Modifi
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public int getDiagramsDataSize() {
         return 2;
     }

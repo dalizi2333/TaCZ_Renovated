@@ -23,8 +23,6 @@ import com.tacz.guns.client.model.bedrock.BedrockCube;
 import com.tacz.guns.client.model.bedrock.BedrockCubeBox;
 import com.tacz.guns.compat.iris.IrisCompat;
 import com.tacz.guns.config.client.RenderConfig;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -75,7 +73,6 @@ import java.util.Optional;
  * drawIndexed(0, 0, indexCount, 1)
  * </pre>
  */
-@OnlyIn(Dist.CLIENT)
 public final class ScopeMaskRenderer {
 
     /**
