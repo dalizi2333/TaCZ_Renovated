@@ -3,7 +3,12 @@
 版本号格式：`<mod>+neoforge.<mc>.<标签>`。`+` 后是 SemVer build metadata，不参与
 `>=1.1.8` 排序；禁止改用 `-neoforge...` pre-release。
 
-### 1.2.0 基线内容（原 R1） / 2026-12-26 重发（tag `26.2的mod文件_1.2.0_R1`）
+### 1.2.0+neoforge.26.2.R1-hotfix — 2026-12-27
+
+- **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。
+- **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，保留本线 `CompletableFuture`/`ScheduledFuture` 实现，附 `ClientActionTasksTest`）。
+
+## 1.2.0 基线内容（原 R1） / 2026-12-26 重发（tag `26.2的mod文件_1.2.0_R1`）
 
 > **2026-12-26 R1 重发布**：同日旧 1.2.0 R1 / R2 Release 与 tag 由维护者下架后统一以 R1 重新发布。
 > 本版累计包含原 1.2.0 R1 基线、原 R2 的 **LRTactical 全量模块** 与 **2026-12-25 渲染修复**，

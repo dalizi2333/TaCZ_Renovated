@@ -153,7 +153,7 @@ Model、Punchy!（First-person Model / Not Enough Animations 当前无 NeoForge 
 
 ## 7. 枪包版本约束
 
-Mod 的 id 是 `tacz`，版本号形如 `1.2.0+neoforge.26.2.R1`。
+Mod 的 id 是 `tacz`，版本号形如 `1.2.0+neoforge.26.2.R1-hotfix`。
 
 - **`1.2.0` 是 Mod 自身的版本**，不代表 Minecraft 版本。它是 Mod 自己的 SemVer
   版本号，延续原版 TaCZ 系列的版本线；本轮随姊妹项目 1.2.0 一起从 `1.1.8` 升到 `1.2.0`。
