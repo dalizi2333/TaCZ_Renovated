@@ -6,14 +6,26 @@
 > **非官方社区移植，不是 TaCZ 官方发布，也未获 TACZ Dev Team 审核或背书。
 > 问题请报本仓库 Issues，不要打扰原作者（TaCZ / LRTactical / TML 作者）。**
 
-- **版本**：`1.2.0+neoforge.26.4.1.R1`（内容基线 **1.2.0**，NeoForge 平台标识与 MC 版本在 `+` build metadata 段）
-- **发布 tag**：`26.4.1的mod文件_1.2.0_R1`
-- **发布产物**：`tacz-1.2.0+neoforge.26.4.1.R1.jar`（由本 tag 在 GitHub Actions 重新构建、校验并附于本 Release；下方“资产世代记录”列出 commit 与 SHA-256）
+- **版本**：`1.2.0+neoforge.26.4.1.R1-hotfix`（内容基线 **1.2.0**，NeoForge 平台标识与 MC 版本在 `+` build metadata 段；2026-12-27 热修）
+- **发布 tag**：`26.4.1的mod文件_1.2.0_R1-hotfix`
+- **发布产物**：`tacz-1.2.0+neoforge.26.4.1.R1-hotfix.jar`（由本 tag 在 GitHub Actions 重新构建、校验并附于本 Release；下方“资产世代记录”列出 commit 与 SHA-256）
 - **源码**：<https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.4.1>（主仓 `TaCZ_Renovated` 的 `26.4.1` 分支；代码 GPL-3.0-only、默认枪包 CC BY-NC-ND 4.0、内置 LRTactical 原作美术/音频 All Rights Reserved）
 - **26.4 版本线（同仓 `26.4` 分支）**：<https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.4>（`1.2.0+neoforge.26.4.R1` 已发布并经玩家实机验证）
 - **同仓其他 NeoForge 版本线**：<https://github.com/q14433686-arch/TaCZ_Renovated>（`1.21.11` / `26.1.2` / `26.2` / `26.3` / `26.4` 分支）
 - **姊妹项目（Fabric）**：<https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial>（`26.4.1` 分支为游戏语义参照）
 - **本线升级核对与移植坑记录**：<https://github.com/q14433686-arch/TaCZ_Renovated/blob/26.4.1/docs/records/PITFALLS_26_4_1_20261225.md>
+
+### 2026-12-27 R1-hotfix 更新
+
+本版基于已发布的 1.2.0 R1 热修，无新增玩法内容：
+
+- **配置界面崩溃修复（Issue #93）**：未安装 Cloth Config 时打开配置页触发 `Can only blur once per frame` 崩溃；移除 `ClothConfigScreen#extractRenderState` 中多余的 `this.extractBackground(gui)` 调用并补充防回归注释。
+- **低帧率连射修复（同步 PR #91）**：`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，修复低帧率下全自动武器射速异常；附独立测试 `ClientActionTasksTest`，已接入 `check`。
+- **脚本沙箱加固（同步官方 1.2.0-hotfix2 / PR #92）**：枪包脚本不能再通过 `require` 加载任意 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`；单个脚本出错不影响其余脚本加载；新增 `ScriptManagerTest`。
+- **默认枪包补齐**：补齐官方 1.2.0-hotfix2 中本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
+- **Cloth Config 26.4 适配**：适配 26.4 变更后的控件方法签名；准星下拉框文字改用不透明颜色。
+- **启动警告与构建**：移除已无作用的 `@OnlyIn` 注解，`logoFile` 改为 `bannerFile` / `iconFile`；JEI、REI、Architectury、Cloth Config 可选编译依赖改用 Modrinth 上的 26.4 版本。
+- **验证范围**：GitHub Actions `build`、`compile-check`、`consistency` 全绿；本轮未新做游戏内 / 专服 / GPU / 光影实机测试。
 
 ### 2026-12-26 R1 重发修订
 
