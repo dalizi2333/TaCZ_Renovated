@@ -3,7 +3,10 @@
 版本号格式：`<mod-semver>+neoforge.<mc>.<标签>`。`+` 后是 SemVer build metadata，
 不参与排序；不要把它改成 `-neoforge...` pre-release。
 
-## 未发布（基于 `1.2.0+neoforge.26.4.1.R1`）
+## 1.2.0+neoforge.26.4.1.R1-hotfix（2026-12-27）
+
+- **配置界面**：修复未安装 Cloth Config 时打开配置页触发 `Can only blur once per frame` 崩溃（Issue #93：移除 `ClothConfigScreen#extractRenderState` 中多余的 `this.extractBackground(gui)` 调用，并补充防回归注释）。
+- **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，附独立测试 `ClientActionTasksTest`）。
 
 - **安全**：同步官方 TACZ 1.2.0-hotfix2 的脚本沙箱修复。枪包脚本不能再通过 `require` 加载 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`。单个脚本出错不再影响其余脚本加载。
 - **默认枪包**：补齐官方 1.2.0-hotfix2 中本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
