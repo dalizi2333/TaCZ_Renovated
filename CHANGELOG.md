@@ -5,6 +5,8 @@
 只写死 `[1.1.8]` 的精确版本约束不再匹配。
 
 ## 1.2.0+neoforge.1.21.11.R1-hotfix — 2026-12-27
+- **退弹**：修复 `dropAllAmmo` 旧 `stackSize + 1` 除法与按 `stackSize` 扣减余量的缺陷（同步官方 1.2.0-hotfix2 Java 代码，改为 `while (remaining > 0)` 精确退弹）。
+- **展示柜**：上锁/解锁手势对齐官方 1.2.0-hotfix2，改为潜行 + 主手空手（`GunDisplayCaseBlock` / `DisplayRackInteractions`），主手持物或副手交互保持原版行为；补齐首轮 `R1-hotfix` 遗漏的官方 Java 修复并撤回旧 Release/tag 同版本重发。
 
 - **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。
 - 本分支已在 PR #91 合入低帧率连射修复。
