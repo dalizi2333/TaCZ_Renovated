@@ -7,6 +7,7 @@
 
 - **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。
 - **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，保留本线 `CompletableFuture`/`ScheduledFuture` 实现，附 `ClientActionTasksTest`）。
+- **默认枪包**：补齐官方 1.2.0-hotfix2 中本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
 
 ## 1.2.0 基线内容（原 R1） / 2026-12-26 重发（tag `26.2的mod文件_1.2.0_R1`）
 
