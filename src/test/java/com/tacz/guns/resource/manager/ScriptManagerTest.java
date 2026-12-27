@@ -83,16 +83,16 @@ class ScriptManagerTest {
         }
 
         @Override
-        public Map<Identifier, Resource> listResources(String directory, Selector filter) {
+        public Map<Identifier, Resource> listResources(String directory, java.util.function.Predicate<Identifier> filter) {
             Map<Identifier, Resource> found = new HashMap<>();
             files.forEach((id, resource) -> {
-                if (id.getPath().startsWith(directory + "/") && filter.isIncluded(id)) found.put(id, resource);
+                if (id.getPath().startsWith(directory + "/") && filter.test(id)) found.put(id, resource);
             });
             return found;
         }
 
         @Override
-        public Map<Identifier, List<Resource>> listResourceStacks(String directory, Selector filter) {
+        public Map<Identifier, List<Resource>> listResourceStacks(String directory, java.util.function.Predicate<Identifier> filter) {
             Map<Identifier, List<Resource>> found = new HashMap<>();
             listResources(directory, filter).forEach((id, resource) -> found.put(id, List.of(resource)));
             return found;
