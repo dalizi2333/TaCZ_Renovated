@@ -41,6 +41,13 @@ final class ClientActionTasks {
         return !active.isEmpty();
     }
 
+    void pollSingleShot() {
+        // Leave overlapping bursts to their own timers.
+        if (active.size() != 1) return;
+        Task task = active.iterator().next();
+        task.client.execute(task::runOnClient);
+    }
+
     void cancelAll() {
         // The usual caller is the client thread, so a step cannot run concurrently with
         // lifecycle cancellation. The concurrent set also permits a rejected wake-up or an
@@ -57,6 +64,7 @@ final class ClientActionTasks {
         private final AtomicBoolean finished = new AtomicBoolean();
         private final CompletableFuture<Object> result = new CompletableFuture<>();
         private volatile ScheduledFuture<?> future;
+        private boolean running;
 
         Task(Executor client, BooleanSupplier step) {
             this.client = client;
@@ -85,14 +93,18 @@ final class ClientActionTasks {
         }
 
         private void runOnClient() {
+            // A fire event listener may process queued tasks before the shot finishes.
+            if (running || finished.get()) return;
+            running = true;
             try {
-                if (!finished.get() && !step.getAsBoolean()) {
+                if (!step.getAsBoolean()) {
                     finish(null, false);
                 }
             } catch (RuntimeException | Error failure) {
                 finish(failure, false);
                 throw failure;
             } finally {
+                running = false;
                 queued.set(false);
             }
         }

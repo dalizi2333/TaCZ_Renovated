@@ -81,6 +81,13 @@ public class LocalPlayerDataHolder {
         return shots.pending();
     }
 
+    public void pollPendingShot() {
+        // 点射后续几发的动画仍由定时器触发。
+        if (!isShootRecorded) {
+            shots.pollSingleShot();
+        }
+    }
+
     /**
      * 上一个 tick 的瞄准进度，用于插值，范围 0 ~ 1
      */
