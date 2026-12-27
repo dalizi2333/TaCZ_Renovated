@@ -150,6 +150,12 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // Unit tests under src/test compile and run against Minecraft/NeoForge classes.
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
@@ -193,6 +199,9 @@ def commonsMath3ForJarJar = jarJarLocalLib('commons-math3-3.6.1.jar', 'org.apach
 def luajForJarJar = jarJarLocalLib('luaj-jse-3.0.1.jar', 'org.luaj.vm2')
 
 dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
+
     implementation files("libs/commons-math3-3.6.1.jar")
     implementation files("libs/luaj-jse-3.0.1.jar")
     jarJar files(commonsMath3ForJarJar)
@@ -596,6 +605,9 @@ tasks.register("clientActionTest", JavaExec) {
     mainClass = "com.tacz.guns.client.gameplay.ClientActionTasksTest"
 }
 
+tasks.named("test", Test) {
+    useJUnitPlatform()
+}
 tasks.named("check") {
     dependsOn "meshRenderPassTest", "targetProfileTest", "targetBlockEntitiesTest",
             "workbenchRecipeValidationTest", "carryOnPickupTest", "carryOnTransformTest",
