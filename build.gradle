@@ -359,6 +359,23 @@ tasks.named('test', Test).configure {
     jvmArgumentProviders.add(clientTargetClasspathArguments)
 }
 
+// Exercise the shot scheduler without a running client (PR #91).
+def clientActionTestClasses = layout.buildDirectory.dir("classes/clientActionTest")
+tasks.register("compileClientActionTest", JavaCompile) {
+    source files("src/main/java/com/tacz/guns/client/gameplay/ClientActionTasks.java",
+            "tests/client-action/ClientActionTasksTest.java")
+    classpath = files()
+    destinationDirectory = clientActionTestClasses
+}
+tasks.register("clientActionTest", JavaExec) {
+    dependsOn "compileClientActionTest"
+    classpath = files(clientActionTestClasses)
+    mainClass = "com.tacz.guns.client.gameplay.ClientActionTasksTest"
+}
+tasks.named("check") {
+    dependsOn "clientActionTest"
+}
+
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.
 idea {
     module {
