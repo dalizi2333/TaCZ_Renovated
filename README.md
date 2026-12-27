@@ -12,7 +12,8 @@
 > **中文**：本项目是 TaCZ: Reborn 系列的**非官方社区移植/衍生作品**，**不是官方 TaCZ**，与 TaCZ 原团队（Xqyao / Shuairon / Yumeko）**无关**，也**未获得**其认可或支持。本项目**按“原样”提供**，不提供任何明示或暗示的担保，使用风险自负。
 
 本仓库是把 `26.2` 线 R3-hotfix2 基线社区移植到 **Minecraft 26.3（NeoForge）** 的工作线。
-当前发布版本 **`1.2.0+neoforge.26.3.R1`**（2026-12-25 已发布，tag `26.3的mod文件_1.2.0_R1`；
+当前源码版本 **`1.2.0+neoforge.26.3.R1-hotfix`**（2026-12-27 热修：同步 PR #92 脚本沙箱安全修复与 PR #91 低帧率连射修复）。
+上一发布 **`1.2.0+neoforge.26.3.R1`**（2026-12-25 已发布，tag `26.3的mod文件_1.2.0_R1`；
 按 Fabric 姊妹线 1.2.0 快照同步源码和默认枪包，并保留 NeoForge 加载器适配；功能等价尚未完全证明）。
 发版提交 `a7eeefb0` 的 GitHub CI（build #715 / compile-check #709 / consistency #1012）全绿，
 jar 由 Actions 的 Java 25 构建产出；隔离测试为 270 项通过 + 5 项已知合成 XFAIL。
@@ -30,7 +31,7 @@ jar 由 Actions 的 Java 25 构建产出；隔离测试为 270 项通过 + 5 项
 
 | MC / Loader | 线 | 当前状态 |
 |---|---|---|
-| **26.3 / NeoForge（本仓库，`26.3` 分支）** | [`26.3`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.3) | **1.2.0 R1 已发布**（`1.2.0+neoforge.26.3.R1`，[tag `26.3的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.3%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)；CI 构建/编译/一致性全绿，历史隔离测试 270 通过 + 5 XFAIL；**本轮未做游戏/GPU/专服实测**，见 [CHANGELOG](CHANGELOG.md)）；NeoForge 26.3 目前仅 **beta 通道**（钉选 `26.3.0.51-beta`，2026-10-05 因上游 FML 破坏性变更重钉，见 CHANGELOG） |
+| **26.3 / NeoForge（本仓库，`26.3` 分支）** | [`26.3`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.3) | **1.2.0 R1-hotfix 候选**（`1.2.0+neoforge.26.3.R1-hotfix`）；上一发布 **1.2.0 R1**（`1.2.0+neoforge.26.3.R1`，[tag `26.3的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.3%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)；CI 构建/编译/一致性全绿，历史隔离测试 270 通过 + 5 XFAIL；**本轮未做游戏/GPU/专服实测**，见 [CHANGELOG](CHANGELOG.md)）；NeoForge 26.3 目前仅 **beta 通道**（钉选 `26.3.0.51-beta`，2026-10-05 因上游 FML 破坏性变更重钉，见 CHANGELOG） |
 | 26.2 / NeoForge | [`26.2`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.2) | `R3-hotfix4` 等历史版本已发布；当前 `1.2.0+neoforge.26.2.R1` 是**未发布候选**，验证状态以该线为准 |
 | 26.1.2 / NeoForge | [`26.1.2`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.1.2) | `R1` / `R1-hotfix` 已发布 |
 | 1.21.11 / NeoForge | [`1.21.11`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/1.21.11) | `1.2.0 R1` 已发布（2026-12-25，`1.2.0+neoforge.1.21.11.R1`）；历史 `R1` / `R1-hotfix` 已发布 |
