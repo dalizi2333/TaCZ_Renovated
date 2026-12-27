@@ -48,7 +48,7 @@ public class ScriptGlobalsRegression {
         if (count == 0) {
             throw new AssertionError("No bundled Lua scripts found");
         }
-        System.out.println("PASS: string API, require/preload, excluded libraries, 3 fresh Globals");
+        System.out.println("PASS: string API, removed loaders/package, excluded libraries, 3 fresh Globals");
         System.out.println("PASS: " + count + " bundled Lua scripts compile (not executed)");
     }
 }
