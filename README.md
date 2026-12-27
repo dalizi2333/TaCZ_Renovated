@@ -13,7 +13,7 @@
 
 本仓库是 TaCZ 面向 **Minecraft 26.4.1（NeoForge）** 的非官方社区移植仓库，26.4.1 线使用主仓
 **[`26.4.1`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.4.1)** 分支，当前版本
-**`1.2.0+neoforge.26.4.1.R1`**（**2026-12-26 重发**，tag [`26.4.1的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.4.1%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)）。
+**`1.2.0+neoforge.26.4.1.R1-hotfix`**（2026-12-27 热修：修复 Issue #93 配置页重复模糊崩溃、同步 PR #91 低帧率连射修复；上一发布 R1，2026-12-26 重发，tag [`26.4.1的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.4.1%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)）。
 本线在玩家实机验证通过的 26.4 R1 线基础上升级到 Minecraft 26.4.1（对照 Fabric 姊妹线 `26.4` → `26.4.1` 全量 diff 核对，无功能性游戏逻辑改动），内容与玩法基线对齐姊妹 Fabric 线的 **1.2.0**，并保留 NeoForge 的渲染管线、OIT 透明、PIP 瞄具与加载器实现。
 26.4 版完整移植计划见 [`docs/investigations/WP264_0_PORT_PLAN_20261222.md`](docs/investigations/WP264_0_PORT_PLAN_20261222.md)，当前状态见 [`docs/PORTING_STATUS.md`](docs/PORTING_STATUS.md)；本线升级核对清单见 [`docs/records/PITFALLS_26_4_1_20261225.md`](docs/records/PITFALLS_26_4_1_20261225.md)，26.4 基础坑全集见 [`docs/records/PITFALLS_26_4_20261225.md`](docs/records/PITFALLS_26_4_20261225.md)。
 
@@ -23,7 +23,7 @@
 
 | MC / Loader | 源码位置 | 当前发布与状态 |
 |---|---|---|
-| **26.4.1 / NeoForge（主仓 `26.4.1` 分支）** | [`26.4.1`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.4.1) | **1.2.0 R1 已发布**（2026-12-26 重发）：`1.2.0+neoforge.26.4.1.R1`（[Release `26.4.1的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.4.1%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)；构建/JUnit/隔离与静态门禁全绿；**26.4.1 NeoForge 实机与光影尚待首批实测**，详见 [PORTING_STATUS](docs/PORTING_STATUS.md)） |
+| **26.4.1 / NeoForge（主仓 `26.4.1` 分支）** | [`26.4.1`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.4.1) | **1.2.0 R1-hotfix 候选**（2026-12-27）：`1.2.0+neoforge.26.4.1.R1-hotfix`（上一发布 R1，2026-12-26 重发：`1.2.0+neoforge.26.4.1.R1`，[Release `26.4.1的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.4.1%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)；构建/JUnit/隔离与静态门禁全绿；**26.4.1 NeoForge 实机与光影尚待首批实测**，详见 [PORTING_STATUS](docs/PORTING_STATUS.md)） |
 | **26.4 / NeoForge（主仓 `26.4` 分支）** | [`26.4`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.4) | `1.2.0+neoforge.26.4.R1` [已发布](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.4%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)（2026-12-26 重发）；已经玩家实机验证瞄具/热成像/火光/植物受光 |
 | **26.3 / NeoForge（主仓 `26.3` 分支）** | [`26.3`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.3) | `1.2.0+neoforge.26.3.R1` [已发布](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.3%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)；NeoForge 26.3 钉选 `26.3.0.51-beta`（beta 通道） |
 | 26.2 / NeoForge | [`26.2`](https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.2) | 历史 `R3-hotfix4` 等已发布；封存线 |
@@ -129,7 +129,7 @@ HUD1/HUD2；也可粘贴 CS2/CS:GO 分享码、CS2 准星指令或无畏契约�
 
 ## 3. 安装
 
-1. 从本仓 [Releases](https://github.com/q14433686-arch/TaCZ_Renovated/releases) 下载 `tacz-1.2.0+neoforge.26.4.1.R1.jar`（或自行从源码构建，§6）放入 `mods/`（先移除旧版 tacz jar；需 Minecraft 26.4.1 + NeoForge 26.4.1.x-beta + Java 25）。
+1. 从本仓 [Releases](https://github.com/q14433686-arch/TaCZ_Renovated/releases) 下载 `tacz-1.2.0+neoforge.26.4.1.R1-hotfix.jar`（或自行从源码构建，§6）放入 `mods/`（先移除旧版 tacz jar；需 Minecraft 26.4.1 + NeoForge 26.4.1.x-beta + Java 25）。
 2. 本 Mod **没有必装前置** —— 单独把 TaCZ 放进 `mods/` 即可运行（Cloth Config 等
    均为可选集成，见 §2 / [COMPATIBILITY.md](COMPATIBILITY.md)）。
 3. 首次启动会自动把默认枪包解压到 `.minecraft/tacz/`。
