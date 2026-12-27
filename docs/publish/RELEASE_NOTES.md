@@ -7,7 +7,7 @@
 > **非官方社区移植，不是 TaCZ 官方发布，也未获 TACZ Dev Team 审核或背书。
 > 本移植的问题请提交到本仓库，不要打扰原作者（TaCZ / LRTactical / TML 作者）。**
 
-- **版本**：`1.2.0+neoforge.26.1.2.R1-hotfix`（2026-12-27 热修）
+- **版本**：`1.2.0+neoforge.26.1.2.R1-hotfix`（2026-12-27 热修；2026-12-28 同版本修复重发）
 - **发布 tag**：`26.1.2的mod文件_1.2.0_R1-hotfix`
 - **发布产物**：`tacz-1.2.0+neoforge.26.1.2.R1-hotfix.jar`（由本 tag 在 GitHub Actions 用 Java 25 重新构建、校验并附于本 Release；下方“资产世代记录”列出 commit 与 SHA-256）
 - **源码**：<https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.1.2>（GPL-3.0-only；默认枪包 CC BY-NC-ND 4.0；LRTactical 原作美术/音频 All Rights Reserved）
@@ -23,9 +23,18 @@
 
 不同 Minecraft 版本的文件不能混用；这不是 1.21.11 / 26.2 / 26.3 / 26.4 的版本。
 
-## 本次更新（2026-12-27 R1-hotfix）
+## 本次更新（2026-12-28 R1-hotfix 同版本修复重发）
 
-本版基于已发布的 1.2.0 R1 热修（本次为同版本补齐官方 1.2.0-hotfix2 Java 修复后的撤回重发）：
+本版保持版本号与原 tag 不变，撤回并重新发布 2026-12-27 的 `R1-hotfix`，补入一项事务生命周期修复：
+
+- **弹药检查根事务泄漏修复**：`AmmoSourceRegistry.hasAmmo` 的散弹分支原先把 `Transaction.openRoot()` 直接内联传入 `extract` 且从不关闭，导致每次检查散弹都会实扣 1 发，并把未关闭的根事务留在当前线程栈上；随后 TACZ 自身或 Powah 等 mod 在同一线程调用 `openRoot()` 会抛 `IllegalStateException`（Server 与 Render 线程均受影响）。现改为在嵌套/独立事务中试抽 1 发并关闭即回滚（与 26.2 的 `2c9f9774` 修复逐字节对齐）。新增 `AmmoSourceRegistryTest` 6 个用例；已在真实 NeoForge `26.1.2.97` `unitTest` 环境复现原版 6/6 失败、修复后 6/6 通过，`test`、`check`、`build` 均通过。证据见 [`docs/records/AMMO_CHECK_TX_LEAK_FIX_2612_20261228.md`](https://github.com/q14433686-arch/TaCZ_Renovated/blob/26.1.2/docs/records/AMMO_CHECK_TX_LEAK_FIX_2612_20261228.md)。**游戏内与 Powah 同包运行尚未实机验证**。
+- **同版本撤回重发说明**：旧 `R1-hotfix` Release 与 tag 已撤回，版本号保持 `1.2.0+neoforge.26.1.2.R1-hotfix` 不变；新产物与 SHA-256 以本 Release 的「资产世代记录」为准。
+
+以下为 2026-12-27 首次热修内容，继续包含在本版中：
+
+## 本次更新（2026-12-27 R1-hotfix 基础内容）
+
+本版基于已发布的 1.2.0 R1 热修（补齐官方 1.2.0-hotfix2 Java 修复）：
 
 - **脚本沙箱加固（同步 PR #92）**：枪包脚本不能再通过 `require` 加载任意 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`；单个脚本出错不影响其余脚本加载；新增 `ScriptManagerTest`。
 - **低帧率连射修复（同步 PR #91）**：`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护（保留本线 `CompletableFuture` / `ScheduledFuture` 实现），修复低帧率下全自动武器射速异常；附独立测试 `ClientActionTasksTest`，已接入 `check`。
@@ -70,13 +79,15 @@
 
 ## 验证范围（如实分级）
 
-**已通过（2026-12-25 原 R2 CI 证据 + 本次 R1 重发 tag CI）**
-- 本次 1.2.0 R1 重发由新 tag 的 GitHub Actions 重新执行 `consistency`、`compile-check`、`build`（含 `:test`）与 `release` L0 门禁并产出 jar；
+**已通过（2026-12-25 原 R2 CI 证据 + 2026-12-27 / 2026-12-28 撤回重发 tag CI）**
+- 2026-12-28 弹药检查事务修复在本机真实 NeoForge `26.1.2.97` `unitTest` 环境实测：`AmmoSourceRegistryTest` 6/6、`ScriptManagerTest` 5/5 通过，`test`、`check`、`build` 全部通过（本机 Gradle 9.9.4 + 仓库外临时镜像 init 脚本，仓库构建配置未改）；游戏内与 Powah 同包尚未实机验证；
+- 本次 1.2.0 R1-hotfix 重发由新 tag 的 GitHub Actions 重新执行 `consistency`、`compile-check`、`build`（含 `:test`）与 `release` L0 门禁并产出 jar；
 - GitHub Actions 对 `arena/2612-lr-full` 头 `13402b2c`：`consistency`、`compile-check`、`build` 全部 success（Java 25 完整构建、全部 Gradle `check` 门禁、`:test` 在 NeoForge JUnit 引导下启动并应用 `lrtactical.mixins.json` 成功）；
 - 合入前本地静态门禁：`tests/test_sister_block_sync.py`、`tests/test_sync_guards.py`、`verify_lr_assets.py --strict`（15 通过 / 0 失败）、`verify_block_drops.py --strict`、`verify_block_entity_persistence.py --strict`、`verify_sister_recipe_sync.py`、`verify_bullet_hole_orientation.py`、`verify_ysm_compat.py`、`check_release_consistency.sh --strict`；mixin 完整性/注册性与语言键齐平（`tacz` 650↔650、`lrtactical` 118↔118）；
 - 原 R1 的 2026-12-20 候选客户端冒烟（`./gradlew build` 通过、NeoForge 26.1.2.97 客户端进世界确认 AKM 手持与 HUD）继续证明 TaCZ 核心路径，但**不能代表后续新增的 LR 全量、渲染修复与热修**。
 
 **本轮未验证 / 不宣称**
+- 2026-12-28 的弹药检查修复尚未做游戏内 / 专服 / Powah 同包实机测试；
 - 本轮合入的 **LR 全量模块**与 **12-25 渲染修复没有重新做游戏内实机测试**：CI 构建 + 静态门禁只证明可编译、可打包、测试引导与 mixin 应用通过；
 - **Iris / 光影 / Vulkan、真实光影与热成像画面**：本机实例未安装 Iris/光影包，本轮未复验；
 - **可选 Mod 全矩阵**（Cloth Config / PAL / Controllable / SSR / JEI / REI / Carry On / First-person Model 等）、**完整 L0–L4 专服流程、LR 内容包专项、多人联机、旧存档迁移**：未在本轮重跑；
@@ -108,4 +119,4 @@
 代码 GPL-3.0-only；默认枪包资源 CC BY-NC-ND 4.0；LuaJ 为 MIT，commons-math3 为
 Apache-2.0；LRTactical 原作美术/音频 All Rights Reserved（按 NOTICE 可撤回声明附带）。完整说明见
 [LICENSES.md](https://github.com/q14433686-arch/TaCZ_Renovated/blob/26.1.2/LICENSES.md)。
-Release 的 Source code 归档必须对应所挂二进制；热修使用新版本与新 tag，不覆盖旧资产。
+原则上热修使用新版本与新 tag，不覆盖旧资产；同版本撤回重发仅用于发布内容纠错，并在 Release 说明中记录原因。

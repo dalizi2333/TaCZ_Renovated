@@ -8,6 +8,7 @@
 
 - **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。
 - **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，保留本线 `CompletableFuture`/`ScheduledFuture` 实现，附 `ClientActionTasksTest`）。
+- **弹药检查事务泄漏**：修复 `AmmoSourceRegistry.hasAmmo` 内联 `Transaction.openRoot()` 从不关闭也不回滚的问题——旧写法每次检查散弹都会实扣 1 发，并把未关闭的根事务永久留在当前线程栈上，导致随后 TACZ 自身或 Powah 等 mod 在该线程调 `openRoot()` 抛 `IllegalStateException`（Server / Render 线程均受影响）。该 bug 12-20 随 PR #81 进入 26.1.2；26.2 已于 12-21 用 `2c9f9774` 修复并撤回 26.2 R1，但热修漏回合到 26.1.2（导致 26.1.2 的 R1 与 R1-hotfix 两个 tag 均带此问题）。本次**原样对齐 `2c9f9774`**，使 `AmmoSourceRegistry.java` 与 `origin/26.2` 逐字节一致，附 6 用例 `AmmoSourceRegistryTest`（真实 NeoForge `26.1.2.97` `unitTest` 下原版 6 用例全失败、对齐后全通过，`clean test build check` 全部通过；本机构建使用本地 Gradle `9.9.4` 与临时镜像 init 脚本；本机游戏内与 Powah 同包未实测；证据见 `docs/records/AMMO_CHECK_TX_LEAK_FIX_2612_20261228.md`）。
 - **默认枪包**：补齐官方 1.2.0-hotfix2 中本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
 
 ## 1.2.0+neoforge.26.1.2.R1 — 2026-12-25 / 2026-12-26 重发（tag `26.1.2的mod文件_1.2.0_R1`）
