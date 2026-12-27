@@ -21,6 +21,7 @@
 - **配置界面崩溃修复（Issue #93）**：未安装 Cloth Config 时打开配置页触发 `Can only blur once per frame` 崩溃；移除 `ClothConfigScreen#extractRenderState` 中多余的 `this.extractBackground(gui)` 调用并补充防回归注释。
 - **脚本沙箱加固（同步 PR #92）**：枪包脚本不能再通过 `require` 加载任意 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`；单个脚本出错不影响其余脚本加载；新增 `ScriptManagerTest` 并更新 `ReloadContractTest`。
 - **低帧率连射修复（同步 PR #91）**：`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，修复低帧率下全自动武器射速异常；附独立测试 `ClientActionTasksTest`，已接入 `check`。
+- **默认枪包补齐（同步官方 1.2.0-hotfix2）**：补齐本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
 - **验证范围**：GitHub Actions `build`、`compile-check`、`consistency` 全绿；本轮未新做游戏内 / 专服 / GPU / 光影实机测试。
 
 ### 2026-12-26 R1 重发修订
