@@ -155,7 +155,12 @@ class ReloadContractTest {
                 var globals = LuaGlobalsFixture.create();
                 var parent = globals.load("return {STATIC_TRACK_LINE=1, MAIN_TRACK=1, BOLT_CAUGHT_TRACK=2, "
                         + "main_track_states={idle={}}, bolt_caught_states={normal={}}}").call();
-                globals.get("package").get("loaded").set("tacz_taurus500_state_machine", parent);
+                globals.set("require", new org.luaj.vm2.lib.OneArgFunction() {
+                    @Override public LuaValue call(LuaValue name) {
+                        assertEquals("tacz_taurus500_state_machine", name.tojstring());
+                        return parent;
+                    }
+                });
                 var script = Path.of("src/main/resources/assets/tacz/custom/tacz_default_gun/assets/tacz/scripts/taurus943_state_machine.lua");
                 LuaValue machine;
                 try (var reader = Files.newBufferedReader(script)) { machine = globals.load(reader, "taurus_animation").call(); }

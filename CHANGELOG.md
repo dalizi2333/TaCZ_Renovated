@@ -3,6 +3,12 @@
 版本号格式：`<mod-semver>+neoforge.<mc>.<标签>`。`+` 后是 SemVer build metadata，
 不参与排序；不要把它改成 `-neoforge...` pre-release。
 
+## 1.2.0+neoforge.26.4.R1-hotfix（2026-12-27）
+
+- **配置界面**：修复未安装 Cloth Config 时打开配置页触发 `Can only blur once per frame` 崩溃（Issue #93：移除 `ClothConfigScreen#extractRenderState` 中多余的 `this.extractBackground(gui)` 调用，并补充防回归注释）。
+- **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest` 并更新 `ReloadContractTest`）。
+- **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，附 `ClientActionTasksTest`）。
+
 ## 1.2.0+neoforge.26.4.R1（已发布，2026-12-25 / 2026-12-26 重发；tag `26.4的mod文件_1.2.0_R1`）
 
 > **2026-12-26 R1 重发**：维护者下架旧 R1 Release 与 tag 后，26.4 线并入主仓 TaCZ_Renovated 的 26.4 分支并以同一版本号重发（R1，无 hotfix）；源码/资源与 12-25 R1 相同，仅仓库归属与文案同步更新。
