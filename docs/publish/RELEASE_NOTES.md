@@ -1,5 +1,5 @@
-<!-- release-version: 1.2.0+neoforge.26.1.2.R1 -->
-# TaCZ: Renovated — Minecraft 26.1.2 / NeoForge（1.2.0 R1）
+<!-- release-version: 1.2.0+neoforge.26.1.2.R1-hotfix -->
+# TaCZ: Renovated — Minecraft 26.1.2 / NeoForge（1.2.0 R1-hotfix）
 
 > **Unofficial NeoForge port of TaCZ (Timeless & Classics Guns: Zero). Not an
 > official TaCZ release; not reviewed or endorsed by the TACZ Dev Team. GPL-3.0.**
@@ -7,9 +7,9 @@
 > **非官方社区移植，不是 TaCZ 官方发布，也未获 TACZ Dev Team 审核或背书。
 > 本移植的问题请提交到本仓库，不要打扰原作者（TaCZ / LRTactical / TML 作者）。**
 
-- **版本**：`1.2.0+neoforge.26.1.2.R1`
-- **发布 tag**：`26.1.2的mod文件_1.2.0_R1`
-- **发布产物**：`tacz-1.2.0+neoforge.26.1.2.R1.jar`（由本 tag 在 GitHub Actions 用 Java 25 重新构建、校验并附于本 Release；下方“资产世代记录”列出 commit 与 SHA-256）
+- **版本**：`1.2.0+neoforge.26.1.2.R1-hotfix`（2026-12-27 热修）
+- **发布 tag**：`26.1.2的mod文件_1.2.0_R1-hotfix`
+- **发布产物**：`tacz-1.2.0+neoforge.26.1.2.R1-hotfix.jar`（由本 tag 在 GitHub Actions 用 Java 25 重新构建、校验并附于本 Release；下方“资产世代记录”列出 commit 与 SHA-256）
 - **源码**：<https://github.com/q14433686-arch/TaCZ_Renovated/tree/26.1.2>（GPL-3.0-only；默认枪包 CC BY-NC-ND 4.0；LRTactical 原作美术/音频 All Rights Reserved）
 - **姊妹项目（Fabric 26.1.2）**：<https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial>
 
@@ -18,10 +18,18 @@
 - Minecraft：**26.1.2**
 - NeoForge：**26.1.2.x**（release 通道；开发基于 **26.1.2.97**）
 - Java：**25**（游戏侧随 NeoForge 安装器）
-- Mod：**`1.2.0+neoforge.26.1.2.R1`**
+- Mod：**`1.2.0+neoforge.26.1.2.R1-hotfix`**
 - 必需前置：**无**（不需要 Fabric API / Forge Config API Port，配置走 NeoForge 原生）
 
 不同 Minecraft 版本的文件不能混用；这不是 1.21.11 / 26.2 / 26.3 / 26.4 的版本。
+
+## 本次更新（2026-12-27 R1-hotfix）
+
+本版基于已发布的 1.2.0 R1 热修，无新增玩法内容：
+
+- **脚本沙箱加固（同步 PR #92）**：枪包脚本不能再通过 `require` 加载任意 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`；单个脚本出错不影响其余脚本加载；新增 `ScriptManagerTest`。
+- **低帧率连射修复（同步 PR #91）**：`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护（保留本线 `CompletableFuture` / `ScheduledFuture` 实现），修复低帧率下全自动武器射速异常；附独立测试 `ClientActionTasksTest`，已接入 `check`。
+- **验证范围**：GitHub Actions `build`、`compile-check`、`consistency` 全绿；本轮未新做游戏内 / 专服 / GPU / 光影实机测试。
 
 ## 本次更新（2026-12-26 R1 重发合并内容）
 
