@@ -25,11 +25,13 @@
 
 ## 本次更新（2026-12-27 R1-hotfix）
 
-本版基于已发布的 1.2.0 R1 热修，无新增玩法内容：
+本版基于已发布的 1.2.0 R1 热修（本次为同版本补齐官方 1.2.0-hotfix2 Java 修复后的撤回重发）：
 
 - **脚本沙箱加固（同步 PR #92）**：枪包脚本不能再通过 `require` 加载任意 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`；单个脚本出错不影响其余脚本加载；新增 `ScriptManagerTest`。
 - **低帧率连射修复（同步 PR #91）**：`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护（保留本线 `CompletableFuture` / `ScheduledFuture` 实现），修复低帧率下全自动武器射速异常；附独立测试 `ClientActionTasksTest`，已接入 `check`。
 - **默认枪包补齐（同步官方 1.2.0-hotfix2）**：补齐本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
+- **展示柜上锁手势对齐官方 1.2.0-hotfix2**：`GunDisplayCaseBlock` 与 `DisplayRackInteractions` 的上锁/解锁条件由旧的「主手/副手持枪组合」统一改为「潜行 + 主手空手」（`hand == MAIN_HAND && mainHand.isEmpty()`）；主手持任意物品或副手交互保持原版行为，不再误触发展示柜上锁。1.2.0 R1-hotfix 首轮漏同步了这部分官方 Java 代码，本次补齐。
+- **同版本撤回重发说明**：旧 `R1-hotfix` Release 与 tag 已撤回，保持版本号 `1.2.0+neoforge.26.1.2.R1-hotfix` 不变，在补齐上述官方 Java 修复后重新构建发布（产物内容与 SHA-256 以本 Release 新「资产世代记录」为准）。
 - **验证范围**：GitHub Actions `build`、`compile-check`、`consistency` 全绿；本轮未新做游戏内 / 专服 / GPU / 光影实机测试。
 
 ## 本次更新（2026-12-26 R1 重发合并内容）
