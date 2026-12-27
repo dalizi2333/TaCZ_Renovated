@@ -6,12 +6,21 @@
 > **非官方社区移植，不是 TaCZ 官方发布，也未获 TACZ Dev Team 审核或背书。
 > 问题请报本仓库 Issues，不要打扰原作者（TaCZ / LRTactical / TML 作者）。**
 
-- **版本**：`1.2.0+neoforge.1.21.11.R1`
-- **发布 tag**：`1.21.11的mod文件_1.2.0_R1`
-- **发布产物**：`tacz-1.2.0+neoforge.1.21.11.R1.jar`（由本 tag 在 GitHub Actions 重新构建、校验并附于本 Release；下方“资产世代记录”列出 commit 与 SHA-256）
+- **版本**：`1.2.0+neoforge.1.21.11.R1-hotfix`（2026-12-27 热修）
+- **发布 tag**：`1.21.11的mod文件_1.2.0_R1-hotfix`
+- **发布产物**：`tacz-1.2.0+neoforge.1.21.11.R1-hotfix.jar`（由本 tag 在 GitHub Actions 重新构建、校验并附于本 Release；下方“资产世代记录”列出 commit 与 SHA-256）
 - **源码**：<https://github.com/q14433686-arch/TaCZ_Renovated/tree/1.21.11>（GPL-3.0-only；默认枪包 CC BY-NC-ND 4.0；LRTactical 原作美术/音频 All Rights Reserved）
 - **姊妹项目（Fabric）**：<https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial>
 - **本线移植坑记录**：<https://github.com/q14433686-arch/TaCZ_Renovated/blob/1.21.11/docs/records/PITFALLS_1_21_11_20261225.md>
+
+### 本次更新（2026-12-27 R1-hotfix）
+
+本版基于已发布的 1.2.0 R1 热修，无新增玩法内容：
+
+- **脚本沙箱加固（同步 PR #92）**：枪包脚本不能再通过 `require` 加载任意 Java 类；移除 `load`、`loadfile`、`dofile` 与 `package`；单个脚本出错不影响其余脚本加载；新增 `ScriptManagerTest`。
+- **低帧率连射修复**：PR #91 的低帧率连射修复已在本分支合入（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，附独立测试 `ClientActionTasksTest`，已接入 `check`）。
+- **测试与 CI**：启用 `unitTest` 类路径与 JUnit 依赖，`check` 同时运行 `ScriptManagerTest` 与 `ClientActionTasksTest`。
+- **验证范围**：GitHub Actions `build`、`compile-check`、`consistency` 全绿；本轮未新做游戏内 / 专服 / GPU / 光影实机测试。
 
 ### 本次更新（2026-12-26 R1 重发布合并的渲染修正）
 
