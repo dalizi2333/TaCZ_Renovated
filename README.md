@@ -14,7 +14,8 @@
 本仓库把 TaCZ 移植到 **Minecraft 1.21.11 NeoForge**。游戏语义来自姊妹项目
 [TaCZ Refabricated Unofficial](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial)
 （Fabric 26.x / 1.21.11 移植）的 1.21.11 分支；本仓库当前源码版本为
-**`1.2.0+neoforge.1.21.11.R1`**（2026-12-25 发布 / 2026-12-26 合并植物受光修正后以 R1 重发；1.2.0 内容基线：对齐姊妹 `1.2.0+fabric.1.21.11.R2` 的内容/玩法语义——builtin·OEM 内置配件、
+**`1.2.0+neoforge.1.21.11.R1-hotfix`**（2026-12-27 热修：同步 PR #92 脚本沙箱安全修复；PR #91 低帧率连射修复已合入）。
+上一发布 **`1.2.0+neoforge.1.21.11.R1`**（2026-12-25 发布 / 2026-12-26 合并植物受光修正后以 R1 重发；1.2.0 内容基线：对齐姊妹 `1.2.0+fabric.1.21.11.R2` 的内容/玩法语义——builtin·OEM 内置配件、
 附件变体与槽位适配器、挂板染色 tint、展示架槽位高亮、远程枪包同步后的配方查看器刷新、
 LRTactical 26.3 R2 全量对齐，以及 Iris 1.10.8 光影瞄具/展示柜玻璃/草与树苗面光源（含植物随机偏移与背面剔除修正）等本线修复；
 此前的 R3 / R3-hotfix1~4 修复全部包含在内）。专服+客户端 9 项常规回归与光影实机回归已通过，
@@ -42,7 +43,7 @@ R2 内容：R1-hotfix 之后回传姊妹 1.21.11 线 08-30~09-02 全部修复：
 
 | Minecraft | 加载器 | 状态 |
 |---|---|---|
-| **1.21.11** | NeoForge | **本仓库**（当前 `1.2.0+neoforge.1.21.11.R1`：[Release `1.21.11的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/1.21.11%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)；历史含 [1.1.8 R3](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/1.21.11_R3)；详见 [Releases](https://github.com/q14433686-arch/TaCZ_Renovated/releases) 与 [CurseForge 1663324](https://www.curseforge.com/minecraft/mc-mods/unofficial-tacz-renovated)） |
+| **1.21.11** | NeoForge | **本仓库**（当前源码 `1.2.0+neoforge.1.21.11.R1-hotfix`；上一发布 `1.2.0+neoforge.1.21.11.R1`：[Release `1.21.11的mod文件_1.2.0_R1`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/1.21.11%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1)；历史含 [1.1.8 R3](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/1.21.11_R3)；详见 [Releases](https://github.com/q14433686-arch/TaCZ_Renovated/releases) 与 [CurseForge 1663324](https://www.curseforge.com/minecraft/mc-mods/unofficial-tacz-renovated)） |
 | **26.1.2** | NeoForge | [`26.1.2` 分支](https://github.com/q14433686-arch/TaCZ-Renovated/tree/26.1.2)（`1.2.0+neoforge.26.1.2.R1` 已发布） |
 | **26.2** | NeoForge | [`26.2` 分支](https://github.com/q14433686-arch/TaCZ-Renovated/tree/26.2)（`1.2.0+neoforge.26.2.R1` 已发布） |
 | 26.2 / 26.1.2 / 1.21.11 | Fabric | 由[姊妹项目](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial)提供 |
@@ -57,7 +58,7 @@ R2 内容：R1-hotfix 之后回传姊妹 1.21.11 线 08-30~09-02 全部修复：
 | 加载器 | **NeoForge 21.11.x**（release 通道；开发基于 21.11.45） |
 | Java | 游戏侧随 NeoForge 安装器（源码构建需 JDK 21） |
 | 硬依赖 | **无**（不需要 Fabric API / Forge Config API Port，配置走 NeoForge 原生） |
-| 本 mod | **`1.2.0+neoforge.1.21.11.R1`** |
+| 本 mod | **`1.2.0+neoforge.1.21.11.R1-hotfix`** |
 
 可选集成（Cloth Config 图形配置、Iris 光影、Player Animation Library 第三人称动画、
 Controllable、Shoulder Surfing、JEI/REI、Carry On、FirstPerson Model、Punchy）的
@@ -114,7 +115,7 @@ LRTactical 原作资源已随 26.3 R2 对齐打包进本 jar（`src/lrtactical_a
 2. 把本 mod 的 `.jar` 放入 `.minecraft/mods/`（无必装前置）；
 3. 启动游戏。首次启动会把默认枪包解压到 `.minecraft/tacz/`。
 
-不要只看文件名里的版本数字：还必须核对加载器（NeoForge）与本 mod 完整版本号；1.2.0 线文件名形如 `tacz-1.2.0+neoforge.1.21.11.R1.jar`。
+不要只看文件名里的版本数字：还必须核对加载器（NeoForge）与本 mod 完整版本号；1.2.0 线文件名形如 `tacz-1.2.0+neoforge.1.21.11.R1-hotfix.jar`。
 
 ---
 
