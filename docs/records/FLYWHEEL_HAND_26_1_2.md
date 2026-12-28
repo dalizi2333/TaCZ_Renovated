@@ -29,8 +29,16 @@ $neo = '-Pneo_version=26.1.2.126'
 
 1. `TaczPolyMeshGunModel#ensureBaked` 继续根据光照档、烘焙代次和格式决定是否重建。首次尝试 `PolyMeshGpuRenderer#tryBakeBatch`。未安装、手动关闭、缺类、光影扩展格式或管线不可用时保留 TML 逐骨骼烘焙。只有可选的 [FlywheelParts](../../src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java) 直接引用 Flywheel 类型。
 2. 用模型实际遍历顺序确定 2 至 128 个刚性部件的顶点区间。共享一个 ENTITY VBO，UV1 在此无 overlay 的受光 cutout 管线中存部件序号。TML 继续求姿态并提供矩阵、纹理、光照、目标及裁剪。Flywheel 每帧写矩阵，按部件序号在顶点着色器中应用。此路径不要求计算着色器。
-3. 仅在手部普通受光路径且同纹理、全组有序可见、深度目标有效时合并。部分可见、纹理不同或准备失败时由 TML 按原区间绘制。开始提交后发生异常沿用宿主错误处理，避免重放。资源重载和退出释放共享缓冲，分段引用不重复释放。光照换档仍可能重烘。半透明继续走 collector，世界与 PIP 的实现未迁移。GUI 仍绘制平面贴图，换肤时更新图集键。
-4. 常规客户端装配套 JAR 时自动尝试。用 JVM 参数 `-Dtacz.flywheel.enabled=false` 关闭，开发任务对应 `-PprobeEnabled=false`。本实验只涵盖三部件固定姿态，未验证多材质动画资产、Iris 光影或服务器部署。
+3. 仅在手部普通受光路径且同纹理、全组有序可见、深度目标有效时合并。部分可见、纹理不同或准备失败时由 TML 按原区间绘制。开始提交后发生异常沿用宿主错误处理，避免重放。资源重载和退出释放共享缓冲，分段引用不重复释放。光照换档仍可能重烘。半透明继续走 collector。[第三人称](FLYWHEEL_WORLD_26_1_2.md)和[工作台](FLYWHEEL_PREVIEW_26_1_2.md)分别处理各自的目标。GUI 仍绘制平面贴图，换肤时更新图集键。
+4. 常规客户端装配套 JAR 时自动尝试。用 JVM 参数 `-Dtacz.flywheel.enabled=false` 关闭，开发任务对应 `-PprobeEnabled=false`。这里的基础对照只涵盖三部件固定姿态，多材质动画资产仍需单独验证。
+
+## 第一人称半透明层
+
+原流程在手部 `endBatch()` 之后才绘制 GPU 枪身。加上半透明镜片后，两个客户端都记录到镜片先于不透明枪身绘制。随后绘制的枪身可能覆盖本应透过镜片看到的部分。
+
+现在只有确实提交半透明骨骼的手部批次会在 `renderSolidFeatures` 返回时提前绘制不透明组。原来的收尾钩子保留，已消费的队列为空，不会重复绘制。Iris 开启光影后使用独立的调度器，只有 `HAND_SOLID` 阶段允许提前消费。镜内二次渲染和激活高倍镜深度遮罩的路径继续使用各自的原有时机。
+
+[三附件复测](https://github.com/dalizi2333/Flywheel-AIC/blob/26.1.2/gpu-item-vertices/docs/flywheel-aic-postgres.md#三附件与半透明镜片)用实际索引绘制的顺序验证。B 持未授权原枪时，修复前后都有枪口、握把和固定瞄具，镜片通过深度测试的样本由 1,189 降到 77。此数字只描述这次固定视角的遮挡，不用作性能指标。
 
 ## 2026-12-17 本机结果
 

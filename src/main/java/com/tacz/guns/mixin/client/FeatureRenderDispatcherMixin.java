@@ -62,5 +62,6 @@ public abstract class FeatureRenderDispatcherMixin {
     @Inject(method = "renderSolidFeatures", at = @At(value = "RETURN"), require = 0)
     private void tacz$consumeMeshGpuWorldFlush(CallbackInfo ci) {
         PolyMeshGpuRenderer.renderAtWorldFlush();
+        PolyMeshGpuRenderer.renderBeforeHandTranslucency();
     }
 }

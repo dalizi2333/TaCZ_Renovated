@@ -351,6 +351,7 @@ public final class PolyMeshGpuRenderer {
 
     /** 仅第一人称手部。世界/GUI 禁止写入。 */
     private static final List<DrawEntry> HAND_DRAWS = new ArrayList<>();
+    private static boolean translucentHand;
 
     /**
      * 世界语境（第三人称手持 / 掉落物 / 展示框 / 展示台雕像）的登记表。
@@ -932,6 +933,7 @@ public final class PolyMeshGpuRenderer {
     /** 挂在 {@code GameRenderer#render} HEAD（每帧一次、早于 FOV/手部 submit）。 */
     public static void beginFrame() {
         frameId++;
+        translucentHand = false;
         boolean shaders = IrisCompat.isUsingRenderPack();
         if (shaders != lastShaderPackState) {
             lastShaderPackState = shaders;
@@ -951,6 +953,20 @@ public final class PolyMeshGpuRenderer {
         }
     }
 
+    public static void markTranslucentHand() {
+        translucentHand = true;
+    }
+
+    /** The collector blends the lens before the usual end-of-hand flush. Draw its backing first.
+     * Iris runs its own dispatcher in HAND_SOLID, outside the vanilla hand flag. */
+    public static void renderBeforeHandTranslucency() {
+        if (!translucentHand || HAND_DRAWS.isEmpty()) return;
+        if (IrisCompat.isUsingRenderPack() ? !IrisCompat.isRenderingSolidHandPass() : !inHandPass) return;
+        if (ScopePipRerender.isInsideScopeLevelRender()
+                || (ScopeDepthCopyState.hasMaskCycleThisFrame() && ScopeRenderTypes.magnificationSupportsLensClip())) return;
+        renderAtHandFlush();
+    }
+
     /** 当前烘焙世代号。烘焙缓存持有者在 submit 时比对，不匹配须立即重烘。 */
     public static int getBakeGeneration() {
         return bakeGeneration;
@@ -958,7 +974,8 @@ public final class PolyMeshGpuRenderer {
 
     /**
      * 手部 flush 的绘制钩子，由 {@code ItemInHandRendererMixin#tacz$drawMeshGpuAfterHandFeatureFlush}
-     * 在 {@code renderHandsWithItems} 的收尾 flush 之后调用。
+     * 通常在 {@code renderHandsWithItems} 的收尾 flush 之后调用。带半透明骨骼的普通手部
+     * 在实心阶段结束时提前消费，收尾再次进入时队列已空。
      *
      * <p><b>一个注入点覆盖两条路</b>：无光影时「那次 flush」就是原版自己写在
      * {@code renderHandsWithItems} 末尾的 {@code renderAllFeatures()} + {@code endBatch()}；
@@ -972,6 +989,7 @@ public final class PolyMeshGpuRenderer {
      * 末尾一律清空当帧清单。</p>
      */
     public static void renderAtHandFlush() {
+        translucentHand = false;
         lastHandFlushFrame = frameId;
         // 镜内那一遍（PIP 二次渲染）不画第一人称手部：光影下 Iris 把手部搬进了
         // LevelRenderer#renderLevel 内部，镜内那遍因此也有完整的手部阶段 —— mesh 枪会被

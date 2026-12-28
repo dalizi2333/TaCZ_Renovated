@@ -253,6 +253,7 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
             });
             // translucent 骨骼仍走 collector（排序混合），cutout 已由 GPU 覆盖。
             PolyMeshSnapshot translucentOnly = polyMeshModel.capture(poseStack, light, this::isGpuBone);
+            if (translucentOnly.hasTranslucent()) PolyMeshGpuRenderer.markTranslucentHand();
             submitPolyMeshTranslucent(translucentOnly, collector, texture, overlay);
         } else if (worldBaked != null) {
             // 世界 GPU：与手部同构 —— 每骨骼一条「pose + VBO」进世界表，帧末在世界那次
