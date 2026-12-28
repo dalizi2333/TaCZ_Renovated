@@ -59,8 +59,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.apache.commons.lang3.tuple.Pair;
@@ -311,8 +311,10 @@ public class CommonAssetsManager implements ICommonResourceProvider {
     }
 
     @SubscribeEvent
-    public static void onTagsUpdated(TagsUpdatedEvent event) {
-        if (event instanceof TagsUpdatedEvent.ServerDataLoad && getInstance() != null && getInstance().recipeManager != null) {
+    public static void onComponentsBound(DefaultDataComponentsBoundEvent event) {
+        // ItemStack reads holder components, which are still unbound during TagsUpdatedEvent.ServerDataLoad.
+        if (event.getUpdateCause() == DefaultDataComponentsBoundEvent.UpdateCause.SERVER_DATA_LOAD
+                && getInstance() != null && getInstance().recipeManager != null) {
             List<GunSmithTableRecipe> recipes = getInstance().recipeManager.getRecipes().stream()
                     .map(RecipeHolder::value)
                     .filter(recipe -> recipe.getType() == ModRecipe.GUN_SMITH_TABLE_CRAFTING.get())
