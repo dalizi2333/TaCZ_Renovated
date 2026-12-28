@@ -154,6 +154,7 @@ public final class PolyMeshGpuRenderer {
         default void shaderUploaded(Identifier key, boolean world, GpuBuffer buffer, int vertices, int stride) {}
         default void beforeShaderRange(DrawEntry entry, int firstVertex) {}
         default void afterShaderRange(DrawEntry entry, boolean completed) {}
+        default void pendingPickup(Identifier key) {}
         default boolean forceRanges() { return false; }
     }
     public static DrawObserver observer;

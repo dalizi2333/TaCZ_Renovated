@@ -80,6 +80,7 @@ ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩
 同一会话内，相同皮肤在同一个宿主批次上[共享替换网格](docs/records/FLYWHEEL_SHARED_MESH_26_1_2.md)。替换顶点缓冲总预算为 128 MiB，空间不足时沿用原枪，下次绘制再试。
 [枪械工作台的旋转预览](docs/records/FLYWHEEL_PREVIEW_26_1_2.md)按配方产物显示已授权的纯材质或独立网格。
 [开启 Iris 光影](docs/records/FLYWHEEL_IRIS_26_1_2.md)时，手持和世界枪身按骨骼绘制，工作台使用离屏预览。半透明骨骼、镜内二次渲染及高倍镜裁剪沿用原绘制路径。启动参数 `-Dtacz.flywheel.enabled=false` 可关闭网格适配。
+获授权的枪械在地面实体移除、[拾取动画](docs/records/FLYWHEEL_PICKUP_26_1_2.md)尚未开始时，可以先显示拾取的起始姿态。捡起枪不会继承他人的皮肤授权。
 
 **镜内画中画（PIP）与镜内裁切**（v4/v5）：除经典整屏变焦外，还提供重投影 PIP 与
 「二次渲染」PIP 两种瞄具模式，以及镜内文字 / 手臂 / 火光 / 枪身的孔径裁剪与

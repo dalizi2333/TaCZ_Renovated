@@ -30,7 +30,7 @@
 | Controllable | ✅ 可用 | 0.26.0 | 手柄开火/瞄准/换弹按键 |
 | Shoulder Surfing Reloaded | ✅ 可用 | 5.0.10 | 越肩视角插件与准星 |
 | Iris | ✅ 可用 | — | 光影下的瞄具与第一人称渲染（反射接入，不装则不加载） |
-| Flywheel | 实验性 | 1.0.7-mc26.1 配套构建（含 `RigidPartMesh` 和 `ItemSkinInstance`） | [第一人称](records/FLYWHEEL_HAND_26_1_2.md)、[地面与第三人称主手](records/FLYWHEEL_WORLD_26_1_2.md)仅合批 TML 普通 lit cutout 的同纹理完整有序组。[Iris 光影](records/FLYWHEEL_IRIS_26_1_2.md)下手部与世界枪身按骨骼绘制独立网格，半透明层保留宿主。`tacz:display` 支持基础色、GUI 图标和合批组网格替换。[工作台预览](records/FLYWHEEL_PREVIEW_26_1_2.md)已实测配方产物的纯材质和独立不透明网格。其他画中画路径不变。[单件标记](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)按当前客户端授权独立查找。[共享网格](records/FLYWHEEL_SHARED_MESH_26_1_2.md)要求配套版本对同一资产复用对象。断线后恢复原外观。`-Dtacz.flywheel.enabled=false` 关闭网格适配。 |
+| Flywheel | 实验性 | 1.0.7-mc26.1 配套构建（含 `RigidPartMesh` 和 `ItemSkinInstance`） | [第一人称](records/FLYWHEEL_HAND_26_1_2.md)、[地面与第三人称主手](records/FLYWHEEL_WORLD_26_1_2.md)仅合批 TML 普通 lit cutout 的同纹理完整有序组。[Iris 光影](records/FLYWHEEL_IRIS_26_1_2.md)下手部与世界枪身按骨骼绘制独立网格，半透明层保留宿主。[拾取衔接](records/FLYWHEEL_PICKUP_26_1_2.md)需要世界 GPU 路径和当前模型授权。`tacz:display` 支持基础色、GUI 图标和合批组网格替换。[工作台预览](records/FLYWHEEL_PREVIEW_26_1_2.md)已实测配方产物的纯材质和独立不透明网格。其他画中画路径不变。[单件标记](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)按当前客户端授权独立查找。[共享网格](records/FLYWHEEL_SHARED_MESH_26_1_2.md)要求配套版本对同一资产复用对象。断线后恢复原外观。`-Dtacz.flywheel.enabled=false` 关闭网格适配。 |
 | JEI | ✅ 可用 | 29.29.0.77 | 配方查看 |
 | REI | ✅ 可用 | 26.1.2 对应版 | 配方查看 |
 | Carry On | ✅ 可用 | — | 搬运枪械工作台等方块 |

@@ -14,6 +14,8 @@
   "client": [
     "client.AbstractButtonMixin",
     "client.CameraMixin",
+    "client.GunPickupPacketMixin",
+    "client.GunPickupParticlesMixin",
     "client.GameRendererMixin",
     "client.FeatureRenderDispatcherMixin",
     "client.GlCommandEncoderScopeDepthCopyMixin",
