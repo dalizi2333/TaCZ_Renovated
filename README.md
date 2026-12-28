@@ -77,6 +77,7 @@ ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩
 （lit cutout）中同纹理、骨骼齐全且顺序与烘焙一致的一组网格合为一次绘制。
 服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可按宿主部件名替换[第一人称](docs/records/FLYWHEEL_HAND_26_1_2.md)、[地面掉落物与第三人称主手](docs/records/FLYWHEEL_WORLD_26_1_2.md)的合批网格。
 同型号的单把枪可以有[独立外观](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。各客户端只按各自会话的授权显示。无权或断线后显示原外观，不借用同型号的通用皮肤。
+同一会话内，相同皮肤在同一个宿主批次上[共享替换网格](docs/records/FLYWHEEL_SHARED_MESH_26_1_2.md)。替换顶点缓冲总预算为 128 MiB，空间不足时沿用原枪，下次绘制再试。
 光影、半透明和 PIP 二次渲染沿用原绘制路径。启动参数 `-Dtacz.flywheel.enabled=false` 可关闭合批。
 
 **镜内画中画（PIP）与镜内裁切**（v4/v5）：除经典整屏变焦外，还提供重投影 PIP 与

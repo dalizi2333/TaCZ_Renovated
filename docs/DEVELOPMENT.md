@@ -52,6 +52,8 @@ dependencies {
 
 地面与第三人称主手使用与第一人称相同的目标。服务端应按观察者决定保留或撤销绑定。换手或拾取物品只会同步标记，不会向新持有人授予皮肤。专服联测观察点见[世界渲染记录](records/FLYWHEEL_WORLD_26_1_2.md)。
 
+`DisplayModel.prepare` 与 `prepareWorld` 返回借用的网格。相同 `SkinAsset` 对象和相同宿主批次复用一份网格，调用方不得主动关闭。每次绘制应重新查询目标绑定，已撤销的 `DisplayModel` 不再接受网格请求。宿主结束最后一次提交后调用 `ItemSkins.releaseBatch(batch)`。缓存的范围、128 MiB 顶点预算与回退规则见[网格共享记录](records/FLYWHEEL_SHARED_MESH_26_1_2.md)。
+
 只有传入 `-PwithFlywheel` 才会把配套 JAR 加入开发运行环境。安装后可用 JVM 参数
 `-Dtacz.flywheel.enabled=false` 单独关闭合批。按[手部验收记录](records/FLYWHEEL_HAND_26_1_2.md)
 运行 `./gradlew runProbe` 和 `./gradlew runProbe -PwithFlywheel`，对照测试模型 `fwprobe:gear`

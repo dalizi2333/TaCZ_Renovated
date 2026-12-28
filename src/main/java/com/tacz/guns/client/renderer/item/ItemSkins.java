@@ -1,6 +1,9 @@
 package com.tacz.guns.client.renderer.item;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.tacz.guns.api.item.IGun;
+import dev.engine_room.flywheel.api.skin.SkinAsset;
+import dev.engine_room.flywheel.backend.item.RigidPartMesh;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -8,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
 import javax.annotation.Nullable;
+import java.util.IdentityHashMap;
 
 /** Keep all Flywheel descriptors behind an optional class boundary. */
 public final class ItemSkins {
@@ -70,7 +74,7 @@ public final class ItemSkins {
     }
 
     public static void invalidateMeshes() {
-        if (enabled) Bridge.MODELS.values().forEach(DisplayModel::close);
+        if (enabled) Bridge.MODELS.values().forEach(DisplayModel::releaseMeshes);
     }
 
     /** Invoked when the last queued use of the corresponding TaCZ buffer has expired. */
@@ -79,52 +83,89 @@ public final class ItemSkins {
     }
 
     public static final class DisplayModel implements AutoCloseable {
-        public final dev.engine_room.flywheel.api.skin.SkinAsset asset;
-        public final Identifier texture;
-        private dev.engine_room.flywheel.backend.item.RigidPartMesh mesh;
-        private Object owner;
-        // World batches are already bounded by the host's per-model, quantized-light LRU.
-        // Keep their replacements separate from the active first-person mesh.
-        private final java.util.IdentityHashMap<Object, dev.engine_room.flywheel.backend.item.RigidPartMesh> worlds =
-                new java.util.IdentityHashMap<>();
+        // Render thread only. The receiver canonicalizes identical assets within one connection.
+        // A batch fixes the host's part order, vertex format and baked light levels.
+        private static final IdentityHashMap<SkinAsset, IdentityHashMap<Object, Resident>> SHARED = new IdentityHashMap<>();
+        private static final long MAX_VERTEX_BYTES = 128L << 20;
+        private static long vertexBytes;
 
-        DisplayModel(dev.engine_room.flywheel.api.skin.SkinAsset asset, Identifier texture) {
+        private static final class Resident {
+            final RigidPartMesh mesh;
+            final long bytes;
+            int users;
+
+            Resident(RigidPartMesh mesh, long bytes) {
+                this.mesh = mesh;
+                this.bytes = bytes;
+            }
+        }
+
+        public final SkinAsset asset;
+        public final Identifier texture;
+        private final IdentityHashMap<Object, Resident> leases = new IdentityHashMap<>();
+        private RigidPartMesh mesh; // Last hand mesh, borrowed until its batch or target expires.
+        private boolean closed;
+
+        DisplayModel(SkinAsset asset, Identifier texture) {
             this.asset = asset;
             this.texture = texture;
         }
 
-        public dev.engine_room.flywheel.backend.item.RigidPartMesh prepare(Object batch, String[] names, int[] lights) {
-            if (batch == owner) return mesh;
-            if (mesh != null) mesh.close();
-            mesh = null;
-            owner = batch;
-            mesh = bake(names, lights);
-            var observer = com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.observer;
-            if (mesh != null && observer != null) observer.uploaded(true, mesh.vertexCount());
-            return mesh;
+        public RigidPartMesh prepare(Object batch, String[] names, int[] lights) {
+            return resolve(batch, names, lights, null);
         }
 
-        public dev.engine_room.flywheel.backend.item.RigidPartMesh prepareWorld(
-                Object batch, String[] names, int[] lights, Identifier key) {
-            if (worlds.containsKey(batch)) return worlds.get(batch);
-            var world = bake(names, lights);
-            worlds.put(batch, world);
-            var observer = com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.observer;
-            if (world != null && observer != null) {
-                observer.worldUploaded(key, world.vertexBuffer(), world.vertexCount());
+        public RigidPartMesh prepareWorld(Object batch, String[] names, int[] lights, Identifier key) {
+            return resolve(batch, names, lights, key);
+        }
+
+        private RigidPartMesh resolve(Object batch, String[] names, int[] lights, @Nullable Identifier worldKey) {
+            if (closed) return null;
+            Resident resident = leases.get(batch);
+            boolean uploaded = false;
+            if (resident == null && !leases.containsKey(batch)) {
+                var batches = SHARED.get(asset);
+                resident = batches == null ? null : batches.get(batch);
+                if (resident == null) {
+                    long bytes = (long) asset.vertexCount() * DefaultVertexFormat.ENTITY.getVertexSize();
+                    // Budget misses must remain retryable, including after a different target is revoked.
+                    if (bytes > MAX_VERTEX_BYTES - vertexBytes) return null;
+                    var baked = bake(names, lights);
+                    if (baked == null) {
+                        leases.put(batch, null); // This host layout can never match this asset.
+                        return null;
+                    }
+                    resident = new Resident(baked, bytes);
+                    SHARED.computeIfAbsent(asset, ignored -> new IdentityHashMap<>()).put(batch, resident);
+                    vertexBytes += bytes;
+                    uploaded = true;
+                }
+                resident.users++;
+                leases.put(batch, resident);
             }
-            return world;
+            if (resident == null) return null;
+            var result = resident.mesh;
+            if (worldKey == null) mesh = result;
+            var observer = com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.observer;
+            if (uploaded && observer != null) {
+                if (worldKey == null) observer.uploaded(true, result.vertexCount());
+                else observer.worldUploaded(worldKey, result.vertexBuffer(), result.vertexCount());
+            }
+            return result;
         }
 
-        private dev.engine_room.flywheel.backend.item.RigidPartMesh bake(String[] names, int[] lights) {
-            if (names.length != asset.partCount()) return null;
+        private RigidPartMesh bake(String[] names, int[] lights) {
+            if (names.length != asset.partCount() || lights.length != names.length) return null;
             int[] sizes = new int[names.length];
+            int total = 0;
             for (int i = 0; i < names.length; i++) {
                 var part = asset.part(names[i]);
                 if (part == null) return null;
                 sizes[i] = part.vertexCount();
+                total += sizes[i];
             }
-            return new dev.engine_room.flywheel.backend.item.RigidPartMesh(sizes, (slot, builder) ->
+            if (total != asset.vertexCount()) return null;
+            return new RigidPartMesh(sizes, (slot, builder) ->
                     asset.part(names[slot]).write((x, y, z, u, v) -> builder.addVertex(x, y, z)
                             .setColor(255, 255, 255, 255).setUv(u, v)
                             .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
@@ -132,24 +173,34 @@ public final class ItemSkins {
         }
 
         private void release(Object batch) {
-            if (owner == batch) {
-                if (mesh != null) mesh.close();
-                owner = null;
-                mesh = null;
+            drop(batch, leases.remove(batch));
+        }
+
+        private void drop(Object batch, @Nullable Resident resident) {
+            if (resident == null) return;
+            if (mesh == resident.mesh) mesh = null;
+            if (--resident.users != 0) return;
+            var batches = SHARED.get(asset);
+            batches.remove(batch);
+            if (batches.isEmpty()) SHARED.remove(asset);
+            vertexBytes -= resident.bytes;
+            try {
+                resident.mesh.close();
+            } catch (RuntimeException error) {
+                // Continue releasing the other host batches even after a driver error.
+                com.mojang.logging.LogUtils.getLogger().warn("Could not release TaCZ replacement mesh", error);
             }
-            var world = worlds.remove(batch);
-            if (world != null) world.close();
+        }
+
+        private void releaseMeshes() {
+            leases.forEach(this::drop);
+            leases.clear();
         }
 
         @Override
         public void close() {
-            if (mesh != null) mesh.close();
-            owner = null;
-            mesh = null;
-            for (var world : worlds.values()) {
-                if (world != null) world.close();
-            }
-            worlds.clear();
+            closed = true;
+            releaseMeshes();
         }
     }
 
@@ -174,24 +225,33 @@ public final class ItemSkins {
 
         @Override
         public void replace(dev.engine_room.flywheel.api.skin.SkinUpdate update) {
-            TEXTURES.replace(update);
             var old = MODELS.remove(update.target());
-            if (old != null) old.close();
+            try {
+                TEXTURES.replace(update);
+            } finally {
+                if (old != null) old.close();
+            }
         }
 
         @Override
         public void replaceModel(dev.engine_room.flywheel.api.skin.SkinUpdate update,
                                  dev.engine_room.flywheel.api.skin.SkinAsset asset) {
             TEXTURES.replace(update);
-            var old = MODELS.put(update.target(), new DisplayModel(asset, TEXTURES.get(update.target()).base()));
+            var texture = TEXTURES.get(update.target()).base();
+            var old = MODELS.get(update.target());
+            if (old != null && !old.closed && old.asset == asset && old.texture == texture) return;
+            MODELS.put(update.target(), new DisplayModel(asset, texture));
             if (old != null) old.close();
         }
 
         @Override
         public void disconnect() {
-            MODELS.values().forEach(DisplayModel::close);
-            MODELS.clear();
-            TEXTURES.disconnect();
+            try {
+                MODELS.values().forEach(DisplayModel::close);
+            } finally {
+                MODELS.clear();
+                TEXTURES.disconnect();
+            }
         }
 
         static final dev.engine_room.flywheel.api.skin.SkinTextures TEXTURES =
