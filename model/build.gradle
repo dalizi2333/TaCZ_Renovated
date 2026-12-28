@@ -1,0 +1,57 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+}
+
+group = 'dev.flywheel.aic'
+version = '0.1.0-SNAPSHOT'
+base { archivesName = 'tacz-model' }
+
+repositories { mavenCentral() }
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+dependencies { api 'com.google.code.gson:gson:2.13.2' }
+
+['jar', 'sourcesJar'].each { name ->
+    tasks.named(name, Jar) {
+        from(['../LICENSE', '../LICENSES.md']) { into 'META-INF' }
+    }
+}
+
+publishing {
+    publications {
+        model(MavenPublication) {
+            from components.java
+            pom {
+                name = 'TaCZ poly_mesh model'
+                description = 'Parses and bakes TaCZ poly_mesh geometry independently of Minecraft.'
+                licenses {
+                    license {
+                        name = 'GPL-3.0'
+                        url = 'https://www.gnu.org/licenses/gpl-3.0.html'
+                    }
+                }
+            }
+        }
+    }
+}
+
+sourceSets {
+    smoke {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.runtimeClasspath
+    }
+}
+tasks.register('checkPartModel', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'com.tacz.guns.compat.meshloader.core.PartModelCheck'
+}
+tasks.named('check') { dependsOn 'checkPartModel' }

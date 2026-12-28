@@ -9,3 +9,6 @@ plugins {
 }
 
 rootProject.name = 'tacz'
+
+include 'tacz-model'
+project(':tacz-model').projectDir = file('model')
