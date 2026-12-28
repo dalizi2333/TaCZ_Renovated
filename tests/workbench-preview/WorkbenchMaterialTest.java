@@ -16,7 +16,14 @@ public final class WorkbenchMaterialTest {
         check(HOST.equals(old.resolve(A, null, false, null, HOST)), "revoked before submit");
         check(HOST.equals(old.resolve(A, next, false, BASE, HOST)), "reinstalled with recycled texture");
         check(HOST.equals(old.resolve(A, first, true, BASE, HOST)), "model replacement before submit");
-        check(WorkbenchMaterial.capture(A, first, true) == null, "independent mesh at extraction");
+        var mesh = WorkbenchMaterial.capture(A, first, true);
+        check(mesh.matches(new String(A), first, true), "matching model grant");
+        check(!mesh.matches(B, first, true), "model on other instance");
+        check(!mesh.matches(A, next, true), "model rebound before submit");
+        check(!mesh.matches(A, first, false), "model to material");
+        check(!mesh.matches(A, null, true), "model revoked before submit");
+        check(HOST.equals(mesh.resolve(A, first, true, BASE, HOST)), "replacement texture on host geometry");
+        check(HOST.equals(mesh.resolve(A, first, false, BASE, HOST)), "stale model used as material");
         check(WorkbenchMaterial.capture(A, null, false) == null, "missing grant");
         var fresh = WorkbenchMaterial.capture(A, next, false);
         check(BASE.equals(fresh.resolve(A, next, false, BASE, HOST)), "fresh extraction");

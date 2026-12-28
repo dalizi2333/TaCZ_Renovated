@@ -66,6 +66,13 @@ public final class ItemSkins {
         return key == null ? host : Bridge.previewTexture(preview, key, host);
     }
 
+    @Nullable
+    static Identifier previewModel(WorkbenchMaterial<Identifier> preview, ItemStack stack) {
+        if (!enabled || !preview.replacementMesh()) return null;
+        Identifier key = displayKey(stack);
+        return key != null && Bridge.matchesModel(preview, key) ? key : null;
+    }
+
     public static boolean worldContext(ItemDisplayContext context) {
         return enabled && (context == ItemDisplayContext.GROUND
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
@@ -125,14 +132,20 @@ public final class ItemSkins {
         }
 
         public RigidPartMesh prepare(Object batch, String[] names, int[] lights) {
-            return resolve(batch, names, lights, null);
+            return resolve(batch, names, lights, Use.HAND, null);
         }
 
         public RigidPartMesh prepareWorld(Object batch, String[] names, int[] lights, Identifier key) {
-            return resolve(batch, names, lights, key);
+            return resolve(batch, names, lights, Use.WORLD, key);
         }
 
-        private RigidPartMesh resolve(Object batch, String[] names, int[] lights, @Nullable Identifier worldKey) {
+        public RigidPartMesh preparePreview(Object batch, String[] names, int[] lights) {
+            return resolve(batch, names, lights, Use.PREVIEW, null);
+        }
+
+        private enum Use { HAND, WORLD, PREVIEW }
+
+        private RigidPartMesh resolve(Object batch, String[] names, int[] lights, Use use, @Nullable Identifier worldKey) {
             if (closed) return null;
             Resident resident = leases.get(batch);
             boolean uploaded = false;
@@ -158,11 +171,11 @@ public final class ItemSkins {
             }
             if (resident == null) return null;
             var result = resident.mesh;
-            if (worldKey == null) mesh = result;
+            if (use == Use.HAND) mesh = result;
             var observer = com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.observer;
             if (uploaded && observer != null) {
-                if (worldKey == null) observer.uploaded(true, result.vertexCount());
-                else observer.worldUploaded(worldKey, result.vertexBuffer(), result.vertexCount());
+                if (use == Use.HAND) observer.uploaded(true, result.vertexCount());
+                else if (use == Use.WORLD) observer.worldUploaded(worldKey, result.vertexBuffer(), result.vertexCount());
             }
             return result;
         }
@@ -288,6 +301,11 @@ public final class ItemSkins {
         static Identifier previewTexture(WorkbenchMaterial<Identifier> preview, Identifier key, Identifier host) {
             var binding = TEXTURES.get(key);
             return binding == null ? host : preview.resolve(key, binding.iconIdentity(), MODELS.containsKey(key), binding.base(), host);
+        }
+
+        static boolean matchesModel(WorkbenchMaterial<Identifier> preview, Identifier key) {
+            var binding = TEXTURES.get(key);
+            return binding != null && preview.matches(key, binding.iconIdentity(), MODELS.containsKey(key));
         }
 
         static Identifier texture(Identifier id, Identifier fallback, boolean icon) {

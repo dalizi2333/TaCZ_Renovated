@@ -52,7 +52,7 @@ dependencies {
 
 地面与第三人称主手使用与第一人称相同的目标。服务端应按观察者决定保留或撤销绑定。换手或拾取物品只会同步标记，不会向新持有人授予皮肤。专服联测观察点见[世界渲染记录](records/FLYWHEEL_WORLD_26_1_2.md)。
 
-工作台的旋转预览每帧从配方产物提取模型。只有 `GunPreviewRenderState.WorkbenchItem` 下的 `FIXED` 层读取纯材质外观。提交时重新核对目标和本次安装的身份。物品展示框也使用 `FIXED`，沿用原路径。独立网格皮肤保留宿主模型和贴图。离线回归命令及边界见[预览记录](records/FLYWHEEL_PREVIEW_26_1_2.md)。
+工作台的旋转预览每帧从配方产物提取外观。只有 `GunPreviewRenderState.WorkbenchItem` 下的 `FIXED` 层读取预览绑定，物品展示框仍走原路径。提交时重新核对目标、安装身份和绑定类型。纯材质替换基础色，兼容的独立网格直接绘制到当前画中画目标。未获授权或匹配失败时保留宿主几何和贴图。回归命令及边界见[预览记录](records/FLYWHEEL_PREVIEW_26_1_2.md)。
 
 `DisplayModel.prepare` 与 `prepareWorld` 返回借用的网格。相同 `SkinAsset` 对象和相同宿主批次复用一份网格，调用方不得主动关闭。每次绘制应重新查询目标绑定，已撤销的 `DisplayModel` 不再接受网格请求。宿主结束最后一次提交后调用 `ItemSkins.releaseBatch(batch)`。缓存的范围、128 MiB 顶点预算与回退规则见[网格共享记录](records/FLYWHEEL_SHARED_MESH_26_1_2.md)。
 

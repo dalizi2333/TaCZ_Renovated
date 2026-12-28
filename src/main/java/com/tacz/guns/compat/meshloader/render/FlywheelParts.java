@@ -2,12 +2,17 @@ package com.tacz.guns.compat.meshloader.render;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.tacz.guns.compat.meshloader.config.PolyRenderPolicy;
+import com.tacz.guns.client.renderer.item.ItemSkins;
+import com.tacz.guns.compat.iris.IrisCompat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import com.tacz.guns.compat.meshloader.core.PolyMesh;
 import com.tacz.guns.compat.meshloader.core.PolyMeshModel;
 import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.BakedBone;
@@ -26,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
+import java.util.function.BiPredicate;
 
 /** Optional companion backend. Only loaded on a matching client with Flywheel. */
 final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
@@ -128,27 +134,133 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
                 return false;
             }
         }
+        for (int i = 0; i < matrices.length; i++) matrices[i] = entries.get(i).model();
+        boolean drawn;
+        try {
+            drawn = submit(selected, matrices, frame, color, depth, texture, lightmap, linear, nearest,
+                    world == null ? "Flywheel rigid hand" : "Flywheel rigid world");
+        } finally {
+            Arrays.fill(matrices, null);
+        }
+        if (!drawn) {
+            unavailable = true;
+            return false;
+        }
+        var observer = PolyMeshGpuRenderer.observer;
+        if (observer != null) {
+            if (world == null) observer.drawn(true, selected.vertexCount());
+            else observer.worldDrawn(world.context(), display, selected != mesh, selected.vertexCount());
+        }
+        return true;
+    }
+
+    static PolyMeshGpuRenderer.Preview preview(PolyMeshModel model) {
+        int count = 0;
+        for (var name : model.getMeshMap().keySet()) if (!model.isTranslucentBone(name)) count++;
+        if (count < 1 || count > RigidPartMesh.MAX_PARTS || !RigidPartMesh.supported()) return null;
+        return new Preview(model, count);
+    }
+
+    // Independent of both light-level LRUs. No upload of the host's mesh and no protected
+    // resources in the layout. The session owns all leases against this opaque binding.
+    private static final class Preview implements PolyMeshGpuRenderer.Preview, BiPredicate<String, PoseStack> {
+        private final Object binding = new Object();
+        private final PolyMeshModel host;
+        private final String[] names;
+        private final int[] lights;
+        private final Matrix4f[] poses;
+        private int visited;
+        private boolean complete, unavailable;
+
+        Preview(PolyMeshModel host, int count) {
+            this.host = host;
+            names = new String[count];
+            poses = new Matrix4f[count];
+            Arrays.setAll(poses, i -> new Matrix4f());
+            lights = new int[count];
+            Arrays.fill(lights, PolyMeshGpuRenderer.FULL_BRIGHT);
+        }
+
+        @Override
+        public boolean test(String name, PoseStack pose) {
+            if (host.isTranslucentBone(name) || !host.getMeshMap().containsKey(name)) return true;
+            int i = visited++;
+            if (i >= names.length || (complete && !name.equals(names[i]))) {
+                visited = names.length + 1;
+                return false;
+            }
+            if (!complete) {
+                for (int j = 0; j < i; j++) {
+                    if (name.equals(names[j])) {
+                        visited = names.length + 1;
+                        return false;
+                    }
+                }
+                names[i] = name;
+            }
+            poses[i].set(pose.last().pose());
+            return true;
+        }
+
+        @Override
+        public boolean draw(PolyMeshModel model, PoseStack stack, Identifier key) {
+            if (unavailable || model != host || IrisCompat.isUsingRenderPack()) return false;
+            var color = RenderSystem.outputColorTextureOverride;
+            var depth = RenderSystem.outputDepthTextureOverride;
+            var mc = Minecraft.getInstance();
+            var main = mc.getMainRenderTarget();
+            if (color == null || depth == null || color == main.getColorTextureView()
+                    || depth == main.getDepthTextureView() || color.getWidth(0) != depth.getWidth(0)
+                    || color.getHeight(0) != depth.getHeight(0)) return false;
+            var appearance = ItemSkins.model(key);
+            if (appearance == null || appearance.asset.partCount() != names.length) return false;
+            visited = 0;
+            host.visitBones(stack, true, this);
+            if (visited != names.length) return false;
+            complete = true;
+            RigidPartMesh replacement;
+            GpuTextureView texture, lightmap;
+            try {
+                lightmap = mc.gameRenderer.lightmap();
+                if (lightmap == null) return false;
+                texture = mc.getTextureManager().getTexture(appearance.texture).getTextureView();
+                replacement = appearance.preparePreview(binding, names, lights);
+                if (replacement == null) return false;
+            } catch (RuntimeException | LinkageError error) {
+                unavailable = true;
+                LOG.warn("Cannot prepare workbench mesh, keeping host geometry", error);
+                return false;
+            }
+            var samplers = RenderSystem.getSamplerCache();
+            unavailable = !submit(replacement, poses, PolyMeshGpuRenderer.currentFrame(), color, depth,
+                    texture, lightmap, samplers.getClampToEdge(FilterMode.LINEAR),
+                    samplers.getClampToEdge(FilterMode.NEAREST), "Flywheel workbench");
+            return !unavailable;
+        }
+
+        @Override public void close() { ItemSkins.releaseBatch(binding); }
+    }
+
+    private static boolean submit(RigidPartMesh selected, Matrix4fc[] matrices, int frame,
+                                  GpuTextureView color, GpuTextureView depth, GpuTextureView texture,
+                                  GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest, String label) {
         var indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
         GpuBufferSlice palette;
         GpuBufferSlice transforms;
         com.mojang.blaze3d.buffers.GpuBuffer indexBuffer;
         try {
-            for (int i = 0; i < matrices.length; i++) matrices[i] = entries.get(i).model();
             palette = selected.prepare(frame, matrices);
             transforms = RenderSystem.getDynamicUniforms().writeTransform(
                     new Matrix4f(RenderSystem.getModelViewMatrix()), WHITE, ZERO, IDENTITY);
             indexBuffer = indices.getBuffer(VertexFormat.Mode.QUADS.indexCount(selected.vertexCount()));
         } catch (RuntimeException | LinkageError failure) {
-            unavailable = true;
-            LOG.warn("Flywheel part preparation failed, using TML ranges for this mesh", failure);
+            LOG.warn("Flywheel part preparation failed for {}", label, failure);
             return false;
-        } finally {
-            Arrays.fill(matrices, null);
         }
 
         // Once submitted, propagate errors to TML's existing session guard. Never replay a partial pass.
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        try (var pass = encoder.createRenderPass(() -> world == null ? "Flywheel rigid hand" : "Flywheel rigid world",
+        try (var pass = encoder.createRenderPass(() -> label,
                 color, OptionalInt.empty(),
                 depth, OptionalDouble.empty())) {
             pass.setPipeline(RigidPartMesh.pipeline());
@@ -159,11 +271,6 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
             pass.bindTexture("Sampler0", texture, linear);
             pass.bindTexture("Sampler2", lightmap, nearest);
             selected.draw(pass, palette, indexBuffer, indices.type());
-        }
-        var observer = PolyMeshGpuRenderer.observer;
-        if (observer != null) {
-            if (world == null) observer.drawn(true, selected.vertexCount());
-            else observer.worldDrawn(world.context(), display, selected != mesh, selected.vertexCount());
         }
         return true;
     }

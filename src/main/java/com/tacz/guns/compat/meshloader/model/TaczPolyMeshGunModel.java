@@ -113,6 +113,8 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
 
     private int worldBakedGeneration = -1;
     private VertexFormat worldBakedFormat = null;
+    private PolyMeshGpuRenderer.Preview preview;
+    private int previewGeneration = -1;
     /** 世界烘焙日志只在前两次用 info（光照档来回切时逐次 info 会刷屏）。 */
     private int worldBakeLogCount = 0;
     private boolean loggedFirstSubmit = false;
@@ -134,6 +136,18 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
     public void submit(PoseStack poseStack, ItemStack gunItem, ItemDisplayContext transformType,
                        SubmitNodeCollector collector, RenderType renderType,
                        @Nullable Identifier gunTexture, int light, int overlay) {
+        submit(poseStack, gunItem, transformType, collector, renderType, gunTexture, light, overlay, false, null);
+    }
+
+    public void submitWorkbench(PoseStack poseStack, ItemStack gunItem, SubmitNodeCollector collector,
+                                Identifier host, int light, int overlay, @Nullable Identifier key) {
+        submit(poseStack, gunItem, ItemDisplayContext.FIXED, collector, RenderTypes.entityCutout(host),
+                host, light, overlay, true, key);
+    }
+
+    private void submit(PoseStack poseStack, ItemStack gunItem, ItemDisplayContext transformType,
+                        SubmitNodeCollector collector, RenderType renderType, @Nullable Identifier gunTexture,
+                        int light, int overlay, boolean workbench, @Nullable Identifier previewKey) {
         if (!hasPolyMesh()) {
             super.submit(poseStack, gunItem, transformType, collector, renderType, gunTexture, light, overlay);
             return;
@@ -163,7 +177,26 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
             return;
         }
 
-        boolean gpu = PolyMeshGpuRenderer.shouldSubmitGpu() && ensureBaked(texture, light);
+        // The PIP projection and targets exist only during this call. Never enqueue these poses
+        // for a hand/world flush. Cubes, attachments and translucent host parts retain their UVs.
+        if (workbench && previewKey != null && light == PolyMeshGpuRenderer.FULL_BRIGHT
+                && PolyMeshGpuRenderer.isGpuPathUsable()) {
+            int generation = PolyMeshGpuRenderer.getBakeGeneration();
+            if (previewGeneration != generation) {
+                releasePreview();
+                previewGeneration = generation;
+            }
+            if (preview == null) preview = PolyMeshGpuRenderer.preview(polyMeshModel);
+            if (preview != null && preview.draw(polyMeshModel, poseStack, previewKey)) {
+                if (polyMeshModel.getTranslucentBoneCount() != 0) {
+                    var translucent = polyMeshModel.capture(poseStack, light, name -> !polyMeshModel.isTranslucentBone(name));
+                    submitPolyMeshTranslucent(translucent, collector, texture, overlay);
+                }
+                submitAdditionalMagazinePoly(poseStack, collector, texture, overlay, light);
+                return;
+            }
+        }
+        boolean gpu = !workbench && PolyMeshGpuRenderer.shouldSubmitGpu() && ensureBaked(texture, light);
         // 世界语境（第三人称手持 / 掉落物 / 展示框 / 展示台）的 GPU 路径。两级闸门：
         // ① isWorldGpuContext —— 按 transformType 排除 GUI 系语境（热栏图标以 GUI 语境在
         //    HUD 里提取，<b>没有 Screen</b>，ScreenRenderTracker 拦不住，只能按语境挡；
@@ -171,7 +204,7 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         // ② PolyMeshGpuRenderer.shouldSubmitGpuWorld —— 手部/Screen 提取/镜内/阴影/
         //    光影未放行 逐个拒收，并要求世界 flush 钩子的存活证明。
         Map<String, PolyMeshGpuRenderer.BakedBone> worldBaked = null;
-        if (!gpu && isWorldGpuContext(transformType)) {
+        if (!workbench && !gpu && isWorldGpuContext(transformType)) {
             if (PolyMeshGpuRenderer.shouldSubmitGpuWorld()) {
                 worldBaked = ensureWorldBaked(light);
                 if (worldBaked == null && worldBakedByLight.isEmpty()) {
@@ -480,6 +513,11 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         return bones;
     }
 
+    private void releasePreview() {
+        if (preview != null) preview.close();
+        preview = null;
+    }
+
     private void releaseWorldBaked() {
         for (Map<String, PolyMeshGpuRenderer.BakedBone> level : worldBakedByLight.values()) {
             for (PolyMeshGpuRenderer.BakedBone baked : level.values()) {
@@ -624,6 +662,7 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         // 世界表走延迟释放池：本帧可能已有条目引用这些 buffer。
         releaseBaked();
         releaseWorldBaked();
+        releasePreview();
         worldBakedGeneration = -1;
         try {
             this.cachedRootChildren = null;

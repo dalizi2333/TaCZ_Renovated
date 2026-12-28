@@ -399,6 +399,12 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             if (ItemSkins.worldContext(transformType)) {
                 gunTexture = ItemSkins.texture(stack, gunTexture, false);
             } else if (transformType == FIXED && preview != null) {
+                if (preview.replacementMesh() && gunModel instanceof com.tacz.guns.compat.meshloader.model.TaczPolyMeshGunModel poly) {
+                    // Only an extracted workbench item may use the PIP target. A stale grant draws the host.
+                    poly.submitWorkbench(poseStack, stack, collector, gunTexture, pPackedLight, pPackedOverlay,
+                            ItemSkins.previewModel(preview, stack));
+                    return;
+                }
                 gunTexture = ItemSkins.previewTexture(preview, stack, gunTexture);
             }
             RenderType renderType = RenderTypes.entityCutout(gunTexture);

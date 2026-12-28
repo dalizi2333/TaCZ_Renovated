@@ -16,6 +16,7 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -160,6 +161,27 @@ public final class PolyMeshGpuRenderer {
     }
     private static final java.util.Set<HandBatch> batches = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private static boolean batchUnavailable;
+
+    /** A workbench layout can outlive a screen, but cannot retain a grant or a render target. */
+    public interface Preview {
+        boolean draw(PolyMeshModel model, PoseStack pose, Identifier key);
+        void close();
+    }
+
+    static int currentFrame() { return frameId; }
+
+    @javax.annotation.Nullable
+    public static Preview preview(PolyMeshModel model) {
+        if (batchUnavailable || IrisCompat.isUsingRenderPack() || bakeFormat() != DefaultVertexFormat.ENTITY
+                || !Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
+                || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return null;
+        try {
+            return FlywheelParts.preview(model);
+        } catch (RuntimeException | LinkageError failure) {
+            LOGGER.warn("Flywheel workbench unavailable, keeping the recipe model", failure);
+            return null;
+        }
+    }
 
     public static boolean tryBakeBatch(PolyMeshModel model, int light, VertexFormat format, Map<String, BakedBone> out) {
         return tryBakeBatch(model, light, format, out, false);
