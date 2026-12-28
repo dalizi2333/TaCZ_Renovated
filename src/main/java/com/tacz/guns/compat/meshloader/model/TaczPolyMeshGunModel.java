@@ -206,13 +206,14 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         if (gpu) {
             // GPU：每骨骼登记一条「矩阵 + VBO」。visitor 返回 true 继续下潜 ——
             // 返回 false 是「剪掉子树」而不是「这根不画」（关 PR #33 的坑）。
+            var displayKey = com.tacz.guns.client.renderer.item.ItemSkins.modelKey(gunItem);
             polyMeshModel.visitBones(poseStack, true, (boneName, bonePose) -> {
                 if (polyMeshModel.isTranslucentBone(boneName)) {
                     return true;
                 }
                 PolyMeshGpuRenderer.BakedBone baked = bakedBones.get(boneName);
                 if (baked != null) {
-                    PolyMeshGpuRenderer.submitBone(new Matrix4f(bonePose.last().pose()), texture, baked);
+                    PolyMeshGpuRenderer.submitBone(new Matrix4f(bonePose.last().pose()), texture, baked, displayKey);
                 }
                 return true;
             });
@@ -320,6 +321,14 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
                 }
                 releaseBaked();
             }
+        }
+        if (PolyMeshGpuRenderer.tryBakeBatch(polyMeshModel, lightKey, bakeFormat, bakedBones)) {
+            bakedLightKey = lightKey;
+            bakedGeneration = generation;
+            bakedFormat = bakeFormat;
+            lastRebakeMs = System.currentTimeMillis();
+            gpuBaked = true;
+            return true;
         }
         boolean allOk = true;
         for (Map.Entry<String, List<PolyMesh>> entry : polyMeshModel.getMeshMap().entrySet()) {

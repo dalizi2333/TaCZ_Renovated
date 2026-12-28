@@ -17,6 +17,10 @@
   单机+专服实测 PASS；flash_shield 除外）。台账见
   [`records/LR2_INVENTORY.md`](records/LR2_INVENTORY.md)。
 
+## 桌面模型库
+
+[tacz-model](DEVELOPMENT.md#桌面模型库) 需要 Java 21 及以上和 Gson。仅处理明文几何中的 `poly_mesh` 部件，不包含枪包资源、游戏配置或动画控制器。NeoForge 模组已包含同一份解析代码，无需把模型库单独放入 mods。
+
 ## 可选 mod
 
 | Mod | 状态 | 验证版本 | 说明 |
@@ -26,6 +30,7 @@
 | Controllable | ✅ 可用 | 0.26.0 | 手柄开火/瞄准/换弹按键 |
 | Shoulder Surfing Reloaded | ✅ 可用 | 5.0.10 | 越肩视角插件与准星 |
 | Iris | ✅ 可用 | — | 光影下的瞄具与第一人称渲染（反射接入，不装则不加载） |
+| Flywheel | 实验性 | 1.0.7-mc26.1 配套构建（含 `RigidPartMesh`） | 仅合批第一人称 TML 普通 lit cutout 的同纹理完整有序组。光影、半透明、世界和 PIP 沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。断线后恢复原外观。可用 `-Dtacz.flywheel.enabled=false` 关闭。[验收范围](records/FLYWHEEL_HAND_26_1_2.md) |
 | JEI | ✅ 可用 | 29.29.0.77 | 配方查看 |
 | REI | ✅ 可用 | 26.1.2 对应版 | 配方查看 |
 | Carry On | ✅ 可用 | — | 搬运枪械工作台等方块 |

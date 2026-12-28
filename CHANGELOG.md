@@ -12,12 +12,23 @@
 > 版本号仅变更源码标识，保持 `1.1.8` 核心及 NeoForge build metadata；尚未发布。
 > 先前方块与标靶同步提交及本次工作台/拾取修复提交的 GitHub Actions 完整构建、编译检查与一致性检查均已通过，分别见
 > [同步 CI 记录](docs/records/SISTER_SYNC_2612_CI_20261027.md) 与
-> [工作台 CI 记录](docs/records/WORKBENCH_PICKUP_CI_2612_20261027.md)；**本线尚未实机验证**，
+> [工作台 CI 记录](docs/records/WORKBENCH_PICKUP_CI_2612_20261027.md)。**上述同步与拾取修复尚未实机验证**，
 > API 证据、加载器差异与待测矩阵分别见 [`docs/records/SISTER_SYNC_2612_20261027.md`](docs/records/SISTER_SYNC_2612_20261027.md)
 > 与 [`docs/records/WORKBENCH_PICKUP_2612_20261027.md`](docs/records/WORKBENCH_PICKUP_2612_20261027.md)。
 
+### 新增
+
+- **独立桌面模型库**。[tacz-model](docs/DEVELOPMENT.md#桌面模型库) 提供 Java 21 的 TML `poly_mesh` 解析和顶点烘焙，与模组复用实现，可发布到本地 Maven 仓库。
+
+- **可选的 Flywheel 第一人称合批**。TML 仅合并普通 lit cutout 中纹理相同、完整且按烘焙顺序提交的骨骼组。
+  光影、半透明、世界和 PIP 沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。断线后恢复原外观。编译需要配套的本地 Flywheel JAR，
+  开发运行时用 `-PwithFlywheel` 加载。详见[手部验收记录](docs/records/FLYWHEEL_HAND_26_1_2.md)。
+
 ### 修复
 
+- **服务端配方结果初始化**。改在 `DefaultDataComponentsBoundEvent` 的 `SERVER_DATA_LOAD`
+  分支解析结果，避免默认组件绑定前构造 `ItemStack` 触发 `Components not bound yet` 并缓存空结果。
+  见[组件绑定时序](docs/records/COMPONENT_BINDING_26_1_2.md)。
 - **双格工作台**：移除 `AbstractGunSmithTableBlock` 手工克隆掉落及提前静默清除另一半的 `affectNeighborsAfterRemoval`，
   改由邻接更新移除伴随半边、根半边战利品表统一负责单次掉落与 `BlockId` 拷贝；`GunSmithTableBlockB` 创造模式抑制判据翻正为挖 `HEAD` 时清除 `FOOT`。
   Carry On 仍通过根半边重定向拾取并在放置时重建另一半。

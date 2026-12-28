@@ -8,16 +8,61 @@
 
 - **JDK 25**（Minecraft 26.1.2 / NeoForge 官方要求）
 - Gradle Wrapper 9.2.1（仓库自带，勿升级）
+- 编译需要包含 `dev.engine_room.flywheel.backend.item.RigidPartMesh` 的配套 Flywheel JAR
+  （`compileOnly`）。先在配套仓库执行 `./gradlew :flywheel-neoforge:jar`。
+  本仓库默认读取 `../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar`，
+  也可给下列命令追加 `-PflywheelJar=/path/to/flywheel-neoforge-1.0.7-mc26.1.jar`。
 - **不要配置 mappings / parchment / Yarn**——26.1+ 游戏本体未混淆，直接读源码。
 
 ```bash
 ./gradlew build        # 产物在 build/libs/
-./gradlew runClient    # 客户端
+./gradlew runClient    # 独立 TML 对照
+./gradlew runClient -PwithFlywheel    # 将配套 JAR 加入开发运行环境
 ./gradlew runServer    # 专用服务端（无 GUI 环境的冒烟手段）
 ```
 
-低内存环境可在 `build.gradle` 保持 `disableRecompilation = true`；本机开发建议改回
-`false` 以挂上 Minecraft 反编译源码。
+默认跳过 Minecraft 源码重编译。需要挂载反编译源码时加 `-PwithMinecraftSources`。
+
+### 桌面模型库
+
+单独构建只需 JDK 21 及以上。TaCZ 根工程的 `build` 也包含 `:tacz-model:build`，模组继续编译同一份模型源码。桌面使用时可直接从仓库根目录运行下面两条命令，跳过 NeoForge 及配套 Flywheel JAR。
+
+```bash
+./gradlew -p model build
+./gradlew -p model publishToMavenLocal
+```
+
+类库和源码包在 `model/build/libs/`。第二条命令将这两份 JAR 和依赖信息写入本机 Maven 仓库。其他 Gradle 项目可声明以下依赖。
+
+```groovy
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+dependencies {
+    implementation 'dev.flywheel.aic:tacz-model:0.1.0-SNAPSHOT'
+}
+```
+
+通过 `com.tacz.guns.compat.meshloader.core.PartModel.read(Reader)` 读取单个几何文件，遍历 `parts()` 获得部件枢轴和网格。用 `part.mesh().writeTriangles(buffer, slot)` 将三角形写入本机字节序缓冲区。每个四边形需要 6 × 36 字节，顶点顺序与[部件烘焙说明](records/portable-poly-mesh.md)一致。宿主负责纹理、姿态、动画和绘制。参考[独立调用测试](../model/src/smoke/java/com/tacz/guns/compat/meshloader/core/PartModelCheck.java)及[打包和验证记录](records/MODEL_LIBRARY_26_1_2.md)。
+
+### 第一人称 TML 合批与资源加载
+
+只有传入 `-PwithFlywheel` 才会把配套 JAR 加入开发运行环境。安装后可用 JVM 参数
+`-Dtacz.flywheel.enabled=false` 单独关闭合批。按[手部验收记录](records/FLYWHEEL_HAND_26_1_2.md)
+运行 `./gradlew runProbe` 和 `./gradlew runProbe -PwithFlywheel`，对照测试模型 `fwprobe:gear`
+在资源重载前后的绘制与上传次数。判据见[探针记录](records/FLYWHEEL_PROBE_26_1_2.md)。
+
+加 `-PwithFlywheel -PprobeSkins=true` 可验证服务端下发基础色与物品栏图标。可选的
+`-PprobeYsmJar=<配套 YSM 开发 JAR 路径>` 会同时验证 YSM 会话版本。图集计数仅用于开发客户端。
+在会话测试中传入 `-PskinPort=<本机端口> -PskinDigest=<小写 SHA-256>` 可独立验证 FWS1 模型替换。
+加 `-PskinAuto=true` 验证配套 Flywheel 的进服下发。模型测试和 YSM 联测分开运行。
+验证共享资产库时，使用配套 Flywheel 的 `-PwithPostgres` 构建，在测试内置服进程按 Flywheel 的 `docs/flywheel-aic-postgres.md` 提供数据库环境变量（含 `FW_PG_HOST`），设置 `FW_ADAPTER=tacz:display`、`FW_TARGET=fwprobe:gear`、`FW_PROBE_REGISTRY=true`。此模式不传 `-PskinPort`，不再依赖独立 HTTP 服务。断库、恢复和撤权时的观察点见[旧版探针记录](records/FLYWHEEL_REGISTRY_26_1_2.md)，其中旧服务部署方式已停用。
+发布 JAR 会排除测试类、探针 Mixin 和对应的元数据条目。
+
+服务端首次加载和数据包重载时，`CommonAssetsManager` 在 `DefaultDataComponentsBoundEvent`
+的 `SERVER_DATA_LOAD` 分支初始化配方结果。客户端 F3 + T 仅重载资源包，无法覆盖
+[组件绑定时序](records/COMPONENT_BINDING_26_1_2.md)。
 
 ### Lua 脚本环境回归
 

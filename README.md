@@ -73,6 +73,11 @@ Controllable、Shoulder Surfing、JEI/REI、Carry On、FirstPerson Model）的
 ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩溃等本轮修复项均由
 实机发现；分项复测与未留档项见 MESH_LOADER.md §5 与发布公告「已知边界」）。
 
+**Flywheel 第一人称合批（实验性，可选）**。装有配套 Flywheel 时，TML 可将普通受光裁切
+（lit cutout）中同纹理、骨骼齐全且顺序与烘焙一致的一组网格合为一次绘制。
+光影、半透明、世界和 PIP 沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。断线后恢复原外观。启动参数 `-Dtacz.flywheel.enabled=false`
+可关闭合批。详见[适用范围与对照记录](docs/records/FLYWHEEL_HAND_26_1_2.md)。
+
 **镜内画中画（PIP）与镜内裁切**（v4/v5）：除经典整屏变焦外，还提供重投影 PIP 与
 「二次渲染」PIP 两种瞄具模式，以及镜内文字 / 手臂 / 火光 / 枪身的孔径裁剪与
 低倍镜豁免；详见 [`docs/SCOPE_ARM_CLIP_26_1_2_2026_09_02.md`](docs/SCOPE_ARM_CLIP_26_1_2_2026_09_02.md)。
@@ -241,10 +246,13 @@ zip 可以直接加载，也可以解压为目录。无论哪种形式，包根�
 
 ## 8. 从源码构建
 
-需要 JDK 25：
+桌面程序只需使用独立的 [tacz-model](docs/DEVELOPMENT.md#桌面模型库)。执行 `./gradlew -p model build` 即可生成 Java 21 的类库和源码包，无需安装 Minecraft 或 Flywheel。
+
+NeoForge 模组需要 JDK 25 和带 `RigidPartMesh` 的配套 Flywheel 本地 JAR。编译时需要此 JAR，玩家可选装。
+可用 `-PflywheelJar` 指定路径，默认位置见[开发指南](docs/DEVELOPMENT.md)。
 
 ```bash
-./gradlew build
+./gradlew build -PflywheelJar=/path/to/flywheel-neoforge-1.0.7-mc26.1.jar
 ```
 
 产物位于 `build/libs/`。开发环境与项目规则见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)，

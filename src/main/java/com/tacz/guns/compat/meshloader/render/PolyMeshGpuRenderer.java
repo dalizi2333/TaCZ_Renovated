@@ -2,6 +2,7 @@ package com.tacz.guns.compat.meshloader.render;
 
 import com.tacz.guns.compat.meshloader.config.MeshyConfig;
 import com.tacz.guns.compat.meshloader.core.PolyMesh;
+import com.tacz.guns.compat.meshloader.core.PolyMeshModel;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.platform.CompareOp;
@@ -140,6 +141,51 @@ public final class PolyMeshGpuRenderer {
 
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("TacZMeshLoader");
 
+    /** Dev observer, with logical quad vertices (before indexing). All callbacks are on the render thread. */
+    public interface DrawObserver {
+        void drawn(boolean flywheel, int vertices);
+        void uploaded(boolean flywheel, int vertices);
+        default boolean forceRanges() { return false; }
+    }
+    public static DrawObserver observer;
+
+    // Do not place Flywheel types in descriptors loaded by a standalone client.
+    interface HandBatch {
+        boolean draw(List<DrawEntry> entries, int frame, GpuTextureView color, GpuTextureView depth,
+                     GpuTextureView texture, GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest);
+        void close();
+    }
+    private static final java.util.Set<HandBatch> batches = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    private static boolean batchUnavailable;
+
+    public static boolean tryBakeBatch(PolyMeshModel model, int light, VertexFormat format, Map<String, BakedBone> out) {
+        if (batchUnavailable || !out.isEmpty() || format != DefaultVertexFormat.ENTITY || IrisCompat.isUsingRenderPack()
+                || !Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
+                || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return false;
+        try {
+            HandBatch batch = FlywheelParts.bake(model, light, out);
+            if (batch == null) return false;
+            batches.add(batch);
+            return true;
+        } catch (RuntimeException | LinkageError failure) {
+            out.clear();
+            batchUnavailable = true;
+            LOGGER.warn("Flywheel rigid mesh unavailable, keeping TML", failure);
+            return false;
+        }
+    }
+
+    /** Called by the client reload listener's apply executor, and on game shutdown. */
+    public static void releaseBatches() {
+        com.tacz.guns.client.renderer.item.ItemSkins.invalidateMeshes();
+        // A failed bake may leave only TML buffers. Invalidate those as well so a reload can retry.
+        HAND_DRAWS.clear();
+        bakeGeneration++;
+        batches.forEach(HandBatch::close);
+        batches.clear();
+        batchUnavailable = false;
+    }
+
     public static final int FULL_BRIGHT = 0xF000F0;
     private static final Vector4f WHITE = new Vector4f(1f, 1f, 1f, 1f);
     private static final Vector3f ZERO_OFFSET = new Vector3f();
@@ -232,6 +278,8 @@ public final class PolyMeshGpuRenderer {
     public static final class BakedBone {
         public final GpuBuffer vertexBuffer;
         public final int indexCount;
+        final HandBatch batch;
+        final int firstVertex;
         /**
          * 烘进 buffer 的顶点格式（pass 消费端 {@code RenderPipeline#getVertexFormat()} 的当刻
          * 返回值）。光影激活时它是 Iris 的扩展实体格式，与 {@code NEW_ENTITY} 的 stride 不同，
@@ -240,17 +288,27 @@ public final class PolyMeshGpuRenderer {
         public final VertexFormat format;
 
         BakedBone(GpuBuffer vertexBuffer, int indexCount, VertexFormat format) {
+            this(vertexBuffer, indexCount, format, null, 0);
+        }
+
+        BakedBone(GpuBuffer vertexBuffer, int indexCount, VertexFormat format, HandBatch batch, int firstVertex) {
             this.vertexBuffer = vertexBuffer;
             this.indexCount = indexCount;
             this.format = format;
+            this.batch = batch;
+            this.firstVertex = firstVertex;
         }
 
         public void close() {
-            vertexBuffer.close();
+            if (batch == null) vertexBuffer.close();
+            else if (batches.remove(batch)) batch.close();
         }
     }
 
-    public record DrawEntry(Matrix4f model, Identifier texture, BakedBone bone) {
+    public record DrawEntry(Matrix4f model, Identifier texture, BakedBone bone, Identifier display) {
+        public DrawEntry(Matrix4f model, Identifier texture, BakedBone bone) {
+            this(model, texture, bone, null);
+        }
     }
 
     /** 仅第一人称手部。世界/GUI 禁止写入。 */
@@ -791,6 +849,7 @@ public final class PolyMeshGpuRenderer {
         try (meshData) {
             GpuBuffer vertexBuffer = RenderSystem.getDevice().createBuffer(
                     () -> "tacz_mesh_bone", GpuBuffer.USAGE_VERTEX, meshData.vertexBuffer());
+            if (observer != null && inHandPass) observer.uploaded(false, vertexCount);
             return new BakedBone(vertexBuffer, meshData.drawState().indexCount(), format);
         } catch (Exception e) {
             LOGGER.error("[TacZMeshLoader] Failed to bake bone geometry", e);
@@ -809,10 +868,14 @@ public final class PolyMeshGpuRenderer {
      * 用的是同一份矩阵），因此与 collector 路径逐帧等价。</p>
      */
     public static void submitBone(Matrix4f bonePose, Identifier texture, BakedBone bone) {
+        submitBone(bonePose, texture, bone, null);
+    }
+
+    public static void submitBone(Matrix4f bonePose, Identifier texture, BakedBone bone, Identifier display) {
         if (bone == null) {
             return;
         }
-        HAND_DRAWS.add(new DrawEntry(new Matrix4f(bonePose), texture, bone));
+        HAND_DRAWS.add(new DrawEntry(new Matrix4f(bonePose), texture, bone, display));
     }
 
     /** 挂在 {@code GameRenderer#render} HEAD（每帧一次、早于 FOV/手部 submit）。 */
@@ -995,6 +1058,15 @@ public final class PolyMeshGpuRenderer {
         // （第 1 步曾在 renderItemInHand RETURN 现取已被还原的栈，才有「相对人物世界位置
         // 恒定」老 bug；1.21.11 侧同样防范了世界路径的这类时刻差 —— 消费点必须在世界
         // 几何自己的 flush 处，26.1.2 拓扑下的落地见 renderAtWorldFlush 的 javadoc。）
+        // Whole-group transfer before opening any pass. A rejected group keeps the same
+        // resident buffer and TML draws its individual vertex intervals in the original order.
+        HandBatch group = drawable.getFirst().bone().batch;
+        if (group != null && !irisFlush && !worldPass && !apertureClip && lit && !formatChanged
+                && (observer == null || !observer.forceRanges())) {
+            var view = resolveTextureView(drawable.getFirst().texture());
+            if (view != null && group.draw(drawable, frameId, colorView, depthView, view, lightmapView,
+                    linearSampler, nearestSampler)) return;
+        }
         Matrix4f flushMv = new Matrix4f(RenderSystem.getModelViewMatrix());
 
         Map<Identifier, List<DrawEntry>> byTexture = new HashMap<>();
@@ -1146,7 +1218,8 @@ public final class PolyMeshGpuRenderer {
                             pass.setIndexBuffer(indices.getBuffer(entry.bone().indexCount), indices.type());
                             // 1.21.11 drawIndexed(baseVertex, firstIndex, count, instanceCount)：
                             // 顺序索引缓冲 0..count-1，故 baseVertex=0、firstIndex=0、单实例。
-                            pass.drawIndexed(0, 0, entry.bone().indexCount, 1);
+                            pass.drawIndexed(entry.bone().firstVertex, 0, entry.bone().indexCount, 1);
+                            if (!worldPass && observer != null) observer.drawn(false, entry.bone().indexCount / 6 * 4);
                         } finally {
                             modelViewStack.popMatrix();
                         }

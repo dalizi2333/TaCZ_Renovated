@@ -66,6 +66,37 @@ sourceSets {
     }
 }
 
+// The adapter is compiled against the companion build. Only the opt-in dev run puts it on the classpath.
+def flywheelJar = file(providers.gradleProperty("flywheelJar").getOrElse(
+        "../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar"))
+def withFlywheel = providers.gradleProperty("withFlywheel").isPresent()
+def probeYsmJar = providers.gradleProperty("probeYsmJar")
+def subdivisions = providers.gradleProperty("probeSubdivisions").getOrElse("1")
+tasks.named("compileJava") {
+    doFirst {
+        if (!flywheelJar.isFile()) {
+            throw new GradleException("Build :flywheel-neoforge:jar in the companion checkout or set -PflywheelJar=<path> to its JAR")
+        }
+    }
+}
+
+sourceSets.main.java.srcDir "model/src/main/java"
+sourceSets.main.java.srcDir "src/probe/java"
+sourceSets.main.resources.srcDir "src/probe/resources"
+// The dev metadata references the probe mixin. Strip both entries when building a distributable JAR.
+tasks.named("processResources") {
+    filesMatching("META-INF/neoforge.mods.toml") {
+        filter { String line -> line == 'config="lrtactical.mixins.json"'
+            ? line + '\n[[mixins]] # dev-probe\nconfig="tacz.probe.mixins.json" # dev-probe' : line }
+    }
+}
+tasks.named("jar") {
+    exclude "com/tacz/guns/probe/**", "tacz.probe.mixins.json"
+    filesMatching("META-INF/neoforge.mods.toml") {
+        filter { String line -> line.endsWith(" # dev-probe") ? null : line }
+    }
+}
+
 neoForge {
     // enable {} is the ModDevGradle 2.x settings object (ModdingVersionSettings).
     // disableRecompilation skips Vineflower (-Xmx4g by default in neoform-26.1.2-1),
@@ -73,7 +104,7 @@ neoForge {
     // to get Minecraft sources attached in the IDE.
     enable {
         version = project.neo_version
-        disableRecompilation = true
+        disableRecompilation = !providers.gradleProperty('withMinecraftSources').isPresent()
     }
 
     // This line is optional. Access Transformers are automatically detected
@@ -88,6 +119,27 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        probe {
+            client()
+            gameDirectory = file("run/probe")
+            // Only the dev warning screen for inherited @OnlyIn usage prevents unattended world creation.
+            systemProperty "neoforge.warnings.onlyin.hide", "true"
+            if (providers.gradleProperty("skinAuto").getOrElse("false").toBoolean()) {
+                systemProperty "flywheel.skin.demo.port", providers.gradleProperty("skinPort").get()
+                systemProperty "flywheel.skin.demo.sha256", providers.gradleProperty("skinDigest").get()
+                systemProperty "flywheel.skin.demo.adapter", "tacz:display"
+                systemProperty "flywheel.skin.demo.target", "fwprobe:gear"
+            }
+            systemProperty "tacz.flywheel.port", providers.gradleProperty("skinPort").getOrElse("0")
+            systemProperty "tacz.flywheel.asset", providers.gradleProperty("skinDigest").getOrElse("")
+            systemProperty "tacz.flywheel.joint", probeYsmJar.isPresent().toString()
+            systemProperty "tacz.flywheel.skins", providers.gradleProperty("probeSkins").getOrElse("false")
+            systemProperty "tacz.flywheel.probe", providers.gradleProperty("probeBackend").getOrElse(withFlywheel ? "flywheel" : "tml")
+            systemProperty "tacz.flywheel.subdivisions", subdivisions
+            systemProperty "tacz.flywheel.measure", providers.gradleProperty("probeMeasure").getOrElse("false")
+            systemProperty "tacz.flywheel.enabled", providers.gradleProperty("probeEnabled").getOrElse("true")
+            programArguments.addAll "--width", "854", "--height", "480"
+        }
         server {
             server()
             programArgument '--nogui'
@@ -118,7 +170,7 @@ neoForge {
             logLevel = org.slf4j.event.Level.INFO
 
             // Vanilla 26.1.2 ships -Xms2G -Xmx4G. Override for low-memory CI/sandboxes.
-            jvmArguments.addAll '-Xms128M', '-Xmx640M'
+            jvmArguments.addAll '-Xms128M', (name == 'probe' ? '-Xmx3G' : '-Xmx640M')
         }
     }
 
@@ -151,6 +203,12 @@ configurations {
 // Official MDG local-file example stamps Automatic-Module-Name on a Jar task, then
 // `jarJar files(thatTask)`. We do the same for the two vendored jars (offline; no
 // extra Maven fetch). Filename = artifact-id, MD5 = version.
+dependencies {
+    compileOnly files(flywheelJar)
+    if (withFlywheel) localRuntime files(flywheelJar)
+    if (probeYsmJar.isPresent()) localRuntime files(probeYsmJar.get())
+}
+
 def jarJarLocalLib = { String jarFileName, String moduleName ->
     def src = layout.projectDirectory.file("libs/${jarFileName}")
     return tasks.register("jarJarPrepare_${moduleName.replace('.', '_')}", Jar) {
@@ -404,4 +462,32 @@ tasks.register("carryOnTransformTest", JavaExec) {
 tasks.named("check") {
     dependsOn "meshRenderPassTest", "targetProfileTest", "targetBlockEntitiesTest",
             "workbenchRecipeValidationTest", "carryOnPickupTest", "carryOnTransformTest"
+}
+
+// Never touch a normal game profile. The generator checks its marker before replacing the fixture.
+def probeDir = file("run/probe")
+def prepareGearFixture = tasks.register("prepareGearFixture", Exec) {
+    commandLine "node", "src/probe/make-gear.mjs", subdivisions, probeDir.absolutePath
+    doFirst {
+        def fml = new File(probeDir, "config/fml.toml")
+        fml.parentFile.mkdirs()
+        if (!fml.exists()) fml.setText("earlyWindowControl = false\n", "UTF-8")
+        def options = new File(probeDir, "options.txt")
+        if (!options.exists()) options.setText("""onboardAccessibility:false
+pauseOnLostFocus:false
+renderDistance:5
+simulationDistance:5
+enableVsync:false
+maxFps:260
+guiScale:2
+tutorialStep:none
+showAutosaveIndicator:false
+soundCategory_master:0.0
+bobView:false
+inactivityFpsLimit:"minimized"
+""", "UTF-8")
+    }
+}
+tasks.matching { it.name == "runProbe" }.configureEach {
+    dependsOn prepareGearFixture
 }

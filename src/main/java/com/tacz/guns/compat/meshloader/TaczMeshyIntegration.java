@@ -3,6 +3,7 @@ package com.tacz.guns.compat.meshloader;
 import com.tacz.guns.compat.meshloader.core.PolyMeshSupport;
 import com.tacz.guns.compat.meshloader.model.TaczPolyMeshGunModel;
 import com.tacz.guns.compat.meshloader.render.ScreenRenderTracker;
+import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer;
 import com.tacz.guns.compat.meshloader.render.ShaderStateTracker;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -42,9 +43,15 @@ public final class TaczMeshyIntegration {
 
     public static void onClientSetup() {
         TaczPolyMeshGunModel.register();
+        com.tacz.guns.client.renderer.item.ItemSkins.setup();
         // 状态追踪基建：第 0 步铺好，第 1 步 GPU 静态烘焙直接消费。
         ScreenRenderTracker.register();
         ShaderStateTracker.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class,
+                event -> PolyMeshGpuRenderer.releaseBatches());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                net.neoforged.neoforge.event.GameShuttingDownEvent.class, event -> PolyMeshGpuRenderer.releaseBatches());
     }
 
     /**
@@ -59,7 +66,10 @@ public final class TaczMeshyIntegration {
                                                   Executor backgroundExecutor,
                                                   PreparationBarrier barrier,
                                                   Executor gameExecutor) {
-                return barrier.wait(null).thenRunAsync(PolyMeshSupport::invalidateParseCache, gameExecutor);
+                return barrier.wait(null).thenRunAsync(() -> {
+                    PolyMeshGpuRenderer.releaseBatches();
+                    PolyMeshSupport.invalidateParseCache();
+                }, gameExecutor);
             }
         });
     }

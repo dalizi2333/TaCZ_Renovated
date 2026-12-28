@@ -276,11 +276,12 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             // are traversed synchronously by gunModel.submit.
             ScopeRenderTypes.beginViewmodelSubmission();
             // 调用枪械模型渲染
+            Identifier handTexture = ItemSkins.texture(stack, display.getModelTexture(), false);
             RenderType renderType = display.enablesTransparency()
-                    ? RenderTypes.entityTranslucent(display.getModelTexture())
-                    : RenderTypes.entityCutout(display.getModelTexture());
+                    ? RenderTypes.entityTranslucent(handTexture)
+                    : RenderTypes.entityCutout(handTexture);
             gunModel.submit(poseStack, stack, ctx, collector, renderType,
-                    display.getModelTexture(), light, OverlayTexture.NO_OVERLAY);
+                    handTexture, light, OverlayTexture.NO_OVERLAY);
             // 缓存枪口位置，为第一人称曳光弹渲染作准备
             cacheMuzzlePosition(poseStack, gunModel);
             // 恢复手臂渲染
@@ -363,7 +364,7 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             }
             // GUI 特殊渲染
             if (transformType == GUI) {
-                renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, gunIndex.getSlotTexture());
+                renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, ItemSkins.texture(stack, gunIndex.getSlotTexture(), true));
                 return;
             }
             // 剩下的渲染
