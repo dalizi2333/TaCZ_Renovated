@@ -50,6 +50,8 @@ dependencies {
 
 为同型号枪分配不同外观时，服务端在发放单件、不可堆叠的枪之前调用 `ItemSkinInstance.mark(stack, adapter, content, instance)`。适配器用 `tacz:display`，内容 ID 取 `IGun#getGunId(stack)`，每件使用独立 UUID。下发材质、模型和撤权时，均用 `ItemSkinInstance.key(instance)` 作为目标。授权由服务端校验，物品标记只标识目标。未标记枪仍按内容 ID 查询。客户端可用 `ItemSkins.displayKey(stack)` 查询当前目标，详见[接口与验收边界](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。
 
+地面与第三人称主手使用与第一人称相同的目标。服务端应按观察者决定保留或撤销绑定。换手或拾取物品只会同步标记，不会向新持有人授予皮肤。专服联测观察点见[世界渲染记录](records/FLYWHEEL_WORLD_26_1_2.md)。
+
 只有传入 `-PwithFlywheel` 才会把配套 JAR 加入开发运行环境。安装后可用 JVM 参数
 `-Dtacz.flywheel.enabled=false` 单独关闭合批。按[手部验收记录](records/FLYWHEEL_HAND_26_1_2.md)
 运行 `./gradlew runProbe` 和 `./gradlew runProbe -PwithFlywheel`，对照测试模型 `fwprobe:gear`

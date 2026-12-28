@@ -391,8 +391,11 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             // 应用 display 数据中的缩放
             applyScaleTransform(transformType, gunIndex.getTransform().getScale(), poseStack);
             // 渲染枪械模型
+            if (ItemSkins.worldContext(transformType)) {
+                gunTexture = ItemSkins.texture(stack, gunTexture, false);
+            }
             RenderType renderType = RenderTypes.entityCutout(gunTexture);
-            gunModel.submit(poseStack, stack, transformType, collector, renderType, pPackedLight, pPackedOverlay);
+            gunModel.submit(poseStack, stack, transformType, collector, renderType, gunTexture, pPackedLight, pPackedOverlay);
         }, () -> {
             // 没有这个 gunID，渲染个错误材质提醒别人
             renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, MissingTextureAtlasSprite.getLocation());

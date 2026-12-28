@@ -18,12 +18,13 @@
 
 ### 新增
 
+- **地面与第三人称单件外观**。将 `tacz:display` 目标解析扩展到掉落物和第三人称主手。世界合批按每次枪械提交分开，保持各自的姿态和材质。手部和世界网格独立缓存，撤权时一并释放。详见[适用范围](docs/records/FLYWHEEL_WORLD_26_1_2.md)。
 - **单把枪的会话外观**。已标记枪的第一人称材质、手部网格和物品栏图标使用[同一个实例键](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。撤权后该枪显示本地原样。未标记枪仍可按内容 ID 换肤。
 
 - **独立桌面模型库**。[tacz-model](docs/DEVELOPMENT.md#桌面模型库) 提供 Java 21 的 TML `poly_mesh` 解析和顶点烘焙，与模组复用实现，可发布到本地 Maven 仓库。
 
 - **可选的 Flywheel 第一人称合批**。TML 仅合并普通 lit cutout 中纹理相同、完整且按烘焙顺序提交的骨骼组。
-  光影、半透明、世界和 PIP 沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。断线后恢复原外观。编译需要配套的本地 Flywheel JAR，
+  光影、半透明和 PIP 二次渲染沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。断线后恢复原外观。编译需要配套的本地 Flywheel JAR，
   开发运行时用 `-PwithFlywheel` 加载。详见[手部验收记录](docs/records/FLYWHEEL_HAND_26_1_2.md)。
 
 ### 修复

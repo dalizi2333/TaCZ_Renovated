@@ -18,6 +18,7 @@ import com.tacz.guns.client.model.BedrockGunModel;
 import com.tacz.guns.client.model.GunModelConstant;
 import com.tacz.guns.client.model.IMirrorGeometry;
 import com.tacz.guns.client.model.bedrock.BedrockPart;
+import com.tacz.guns.client.renderer.item.ItemSkins;
 import com.tacz.guns.client.resource.GunDisplayInstance;
 import com.tacz.guns.client.resource.pojo.model.BedrockModelPOJO;
 import com.tacz.guns.client.resource.pojo.model.BedrockVersion;
@@ -206,7 +207,7 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         if (gpu) {
             // GPU：每骨骼登记一条「矩阵 + VBO」。visitor 返回 true 继续下潜 ——
             // 返回 false 是「剪掉子树」而不是「这根不画」（关 PR #33 的坑）。
-            var displayKey = com.tacz.guns.client.renderer.item.ItemSkins.modelKey(gunItem);
+            var displayKey = ItemSkins.modelKey(gunItem);
             polyMeshModel.visitBones(poseStack, true, (boneName, bonePose) -> {
                 if (polyMeshModel.isTranslucentBone(boneName)) {
                     return true;
@@ -225,13 +226,15 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
             // feature flush 后统一绘制。同型号多把枪共享同一模型实例 = 共享同一套 VBO，
             // 各自登记各自的骨骼 pose（pose 已含相机相对平移，见 EntityRenderDispatcher）。
             final Map<String, PolyMeshGpuRenderer.BakedBone> baked = worldBaked;
+            Identifier key = ItemSkins.worldContext(transformType) ? ItemSkins.displayKey(gunItem) : null;
+            var submission = key == null ? null : new PolyMeshGpuRenderer.WorldSubmission(transformType, key);
             polyMeshModel.visitBones(poseStack, true, (boneName, bonePose) -> {
                 if (polyMeshModel.isTranslucentBone(boneName)) {
                     return true;
                 }
                 PolyMeshGpuRenderer.BakedBone bone = baked.get(boneName);
                 if (bone != null) {
-                    PolyMeshGpuRenderer.submitBoneWorld(new Matrix4f(bonePose.last().pose()), texture, bone);
+                    PolyMeshGpuRenderer.submitBoneWorld(bonePose.last().pose(), texture, bone, submission);
                 }
                 return true;
             });
@@ -428,22 +431,24 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         }
         Map<String, PolyMeshGpuRenderer.BakedBone> bones = new HashMap<>();
         boolean allOk = true;
-        for (Map.Entry<String, List<PolyMesh>> entry : polyMeshModel.getMeshMap().entrySet()) {
-            String boneName = entry.getKey();
-            if (polyMeshModel.isTranslucentBone(boneName)) {
-                continue;
+        if (!PolyMeshGpuRenderer.tryBakeBatch(polyMeshModel, lightKey, bakeFormat, bones, true)) {
+            for (Map.Entry<String, List<PolyMesh>> entry : polyMeshModel.getMeshMap().entrySet()) {
+                String boneName = entry.getKey();
+                if (polyMeshModel.isTranslucentBone(boneName)) {
+                    continue;
+                }
+                // 与 collector 同源：装了光影包时自发光骨骼的 sky 用环境真值
+                // （PolyRenderPolicy#illuminatedLight），否则光影包会读成「永远晒得到太阳月亮」
+                int boneLight = polyMeshModel.isIlluminatedBone(boneName)
+                        ? PolyRenderPolicy.illuminatedLight(lightKey) : lightKey;
+                PolyMeshGpuRenderer.BakedBone baked =
+                        PolyMeshGpuRenderer.bakeBone(entry.getValue(), boneLight, bakeFormat);
+                if (baked == null) {
+                    allOk = false;
+                    break;
+                }
+                bones.put(boneName, baked);
             }
-            // 与 collector 同源：装了光影包时自发光骨骼的 sky 用环境真值
-            // （PolyRenderPolicy#illuminatedLight），否则光影包会读成「永远晒得到太阳月亮」
-            int boneLight = polyMeshModel.isIlluminatedBone(boneName)
-                    ? PolyRenderPolicy.illuminatedLight(lightKey) : lightKey;
-            PolyMeshGpuRenderer.BakedBone baked =
-                    PolyMeshGpuRenderer.bakeBone(entry.getValue(), boneLight, bakeFormat);
-            if (baked == null) {
-                allOk = false;
-                break;
-            }
-            bones.put(boneName, baked);
         }
         if (!allOk || bones.isEmpty()) {
             // 半套缓存没有意义（哪根骨骼该谁画对不上账），全释放、本档回 collector。

@@ -35,6 +35,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
@@ -145,6 +146,8 @@ public final class PolyMeshGpuRenderer {
     public interface DrawObserver {
         void drawn(boolean flywheel, int vertices);
         void uploaded(boolean flywheel, int vertices);
+        default void worldDrawn(ItemDisplayContext context, Identifier key, boolean replacement, int vertices) {}
+        default void worldUploaded(Identifier key, GpuBuffer buffer, int vertices) {}
         default boolean forceRanges() { return false; }
     }
     public static DrawObserver observer;
@@ -159,11 +162,16 @@ public final class PolyMeshGpuRenderer {
     private static boolean batchUnavailable;
 
     public static boolean tryBakeBatch(PolyMeshModel model, int light, VertexFormat format, Map<String, BakedBone> out) {
+        return tryBakeBatch(model, light, format, out, false);
+    }
+
+    public static boolean tryBakeBatch(PolyMeshModel model, int light, VertexFormat format,
+                                       Map<String, BakedBone> out, boolean world) {
         if (batchUnavailable || !out.isEmpty() || format != DefaultVertexFormat.ENTITY || IrisCompat.isUsingRenderPack()
                 || !Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
                 || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return false;
         try {
-            HandBatch batch = FlywheelParts.bake(model, light, out);
+            HandBatch batch = FlywheelParts.bake(model, light, out, world);
             if (batch == null) return false;
             batches.add(batch);
             return true;
@@ -180,6 +188,7 @@ public final class PolyMeshGpuRenderer {
         com.tacz.guns.client.renderer.item.ItemSkins.invalidateMeshes();
         // A failed bake may leave only TML buffers. Invalidate those as well so a reload can retry.
         HAND_DRAWS.clear();
+        WORLD_DRAWS.clear();
         bakeGeneration++;
         batches.forEach(HandBatch::close);
         batches.clear();
@@ -305,7 +314,14 @@ public final class PolyMeshGpuRenderer {
         }
     }
 
-    public record DrawEntry(Matrix4f model, Identifier texture, BakedBone bone, Identifier display) {
+    /** One token per submit, even for adjacent copies of the same stack with identical transforms. */
+    public record WorldSubmission(ItemDisplayContext context, Identifier key) {}
+
+    public record DrawEntry(Matrix4f model, Identifier texture, BakedBone bone, Identifier display, WorldSubmission world) {
+        public DrawEntry(Matrix4f model, Identifier texture, BakedBone bone, Identifier display) {
+            this(model, texture, bone, display, null);
+        }
+
         public DrawEntry(Matrix4f model, Identifier texture, BakedBone bone) {
             this(model, texture, bone, null);
         }
@@ -602,10 +618,14 @@ public final class PolyMeshGpuRenderer {
 
     /** 世界语境版本：调用方必须已通过 {@link #shouldSubmitGpuWorld} 闸门。 */
     public static void submitBoneWorld(Matrix4f bonePose, Identifier texture, BakedBone bone) {
+        submitBoneWorld(bonePose, texture, bone, null);
+    }
+
+    public static void submitBoneWorld(Matrix4f bonePose, Identifier texture, BakedBone bone, WorldSubmission world) {
         if (bone == null) {
             return;
         }
-        WORLD_DRAWS.add(new DrawEntry(new Matrix4f(bonePose), texture, bone));
+        WORLD_DRAWS.add(new DrawEntry(new Matrix4f(bonePose), texture, bone, world == null ? null : world.key(), world));
     }
 
     /**
@@ -745,7 +765,16 @@ public final class PolyMeshGpuRenderer {
             return;
         }
         try {
-            drawList(WORLD_DRAWS, IrisCompat.isUsingRenderPack(), true);
+            // Split before grouping by texture. Per-model VBOs, target ids and textures can
+            // all be shared by multiple guns, but their matrices and authorization cannot.
+            boolean iris = IrisCompat.isUsingRenderPack();
+            for (int start = 0; start < WORLD_DRAWS.size();) {
+                var submission = WORLD_DRAWS.get(start).world();
+                int end = start + 1;
+                while (end < WORLD_DRAWS.size() && WORLD_DRAWS.get(end).world() == submission) end++;
+                drawList(WORLD_DRAWS.subList(start, end), iris, true);
+                start = end;
+            }
             worldConsecutiveFailures = 0;
             // 镜内那一遍（insideScope=true）不记 worldConsumedFrame：它只是本遍提交的那份表
             // 的消费证明，主画面那一遍是另一次独立提交，必须允许再次消费。
@@ -1061,7 +1090,9 @@ public final class PolyMeshGpuRenderer {
         // Whole-group transfer before opening any pass. A rejected group keeps the same
         // resident buffer and TML draws its individual vertex intervals in the original order.
         HandBatch group = drawable.getFirst().bone().batch;
-        if (group != null && !irisFlush && !worldPass && !apertureClip && lit && !formatChanged
+        var world = drawable.getFirst().world();
+        if (group != null && !irisFlush && (!worldPass || world != null && !isInsideScopeLevelRender())
+                && !apertureClip && lit && !formatChanged
                 && (observer == null || !observer.forceRanges())) {
             var view = resolveTextureView(drawable.getFirst().texture());
             if (view != null && group.draw(drawable, frameId, colorView, depthView, view, lightmapView,
@@ -1126,6 +1157,7 @@ public final class PolyMeshGpuRenderer {
         // 的 per-draw MV push 已不再触发上传 ⇒ 法线/逆 MV 停留在第一根的值，换 Sampler0 也
         // 错过 albedo/PBR 通知（检视时骨骼相对旋转 ⇒ 明暗/反射异常）。无光影仍是一个批次。
         // VBO / DynamicTransforms 切片 / 纹理视图全部在任何 pass 之前准备好，pass 内只 bind/draw。
+        int worldVertices = 0;
         List<DrawEntry> orderedDraws = byTexture.values().stream().flatMap(List::stream).toList();
         for (List<DrawEntry> batch : MeshRenderPassBatches.partition(orderedDraws, irisFlush)) {
             // 这里不在任何 render pass 内（原版每个批次自己 createRenderPass + close），
@@ -1219,6 +1251,7 @@ public final class PolyMeshGpuRenderer {
                             // 1.21.11 drawIndexed(baseVertex, firstIndex, count, instanceCount)：
                             // 顺序索引缓冲 0..count-1，故 baseVertex=0、firstIndex=0、单实例。
                             pass.drawIndexed(entry.bone().firstVertex, 0, entry.bone().indexCount, 1);
+                            if (world != null) worldVertices += entry.bone().indexCount / 6 * 4;
                             if (!worldPass && observer != null) observer.drawn(false, entry.bone().indexCount / 6 * 4);
                         } finally {
                             modelViewStack.popMatrix();
@@ -1234,6 +1267,9 @@ public final class PolyMeshGpuRenderer {
             }
         }
 
+        if (world != null && observer != null && worldVertices > 0) {
+            observer.worldDrawn(world.context(), world.key(), false, worldVertices);
+        }
         // 首帧判据日志放在 pass 关闭之后（姊妹 26bb33c5 语义）：drawList 体内字面满足
         // 「只留 bind/draw/scissor」，日志只影响时序（同帧、pass 关闭后），绘制内容不变。
         boolean already = worldPass ? loggedFirstWorldDraw : loggedFirstDraw;

@@ -30,7 +30,7 @@
 | Controllable | ✅ 可用 | 0.26.0 | 手柄开火/瞄准/换弹按键 |
 | Shoulder Surfing Reloaded | ✅ 可用 | 5.0.10 | 越肩视角插件与准星 |
 | Iris | ✅ 可用 | — | 光影下的瞄具与第一人称渲染（反射接入，不装则不加载） |
-| Flywheel | 实验性 | 1.0.7-mc26.1 配套构建（含 `RigidPartMesh` 和 `ItemSkinInstance`） | 仅合批第一人称 TML 普通 lit cutout 的同纹理完整有序组。光影、半透明、世界和 PIP 沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。[已标记的单件外观](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md) 与同款通用外观分开查找。断线后恢复原外观。可用 `-Dtacz.flywheel.enabled=false` 关闭。[验收范围](records/FLYWHEEL_HAND_26_1_2.md) |
+| Flywheel | 实验性 | 1.0.7-mc26.1 配套构建（含 `RigidPartMesh` 和 `ItemSkinInstance`） | [第一人称](records/FLYWHEEL_HAND_26_1_2.md)、[地面与第三人称主手](records/FLYWHEEL_WORLD_26_1_2.md)仅合批 TML 普通 lit cutout 的同纹理完整有序组。光影、半透明和 PIP 二次渲染沿用原绘制路径。`tacz:display` 支持基础色、GUI 图标和合批组网格替换。[单件标记](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)按当前客户端授权独立查找。断线后恢复原外观。`-Dtacz.flywheel.enabled=false` 关闭合批。 |
 | JEI | ✅ 可用 | 29.29.0.77 | 配方查看 |
 | REI | ✅ 可用 | 26.1.2 对应版 | 配方查看 |
 | Carry On | ✅ 可用 | — | 搬运枪械工作台等方块 |

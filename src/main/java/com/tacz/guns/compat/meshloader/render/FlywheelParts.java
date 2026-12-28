@@ -47,7 +47,7 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
         matrices = new Matrix4fc[names.length];
     }
 
-    static FlywheelParts bake(PolyMeshModel model, int light, Map<String, BakedBone> output) {
+    static FlywheelParts bake(PolyMeshModel model, int light, Map<String, BakedBone> output, boolean world) {
         var sources = model.getMeshMap();
         if (sources.size() < 2) return null;
         // Preserve traversal order, including ties in depth. Hash map iteration order is unrelated.
@@ -80,9 +80,9 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
                 output.put(order.get(i), new BakedBone(mesh.vertexBuffer(), VertexFormat.Mode.QUADS.indexCount(sizes[i]),
                         DefaultVertexFormat.ENTITY, batch, mesh.firstVertex(i)));
             }
-            if (PolyMeshGpuRenderer.observer != null)
+            if (!world && PolyMeshGpuRenderer.observer != null)
                 PolyMeshGpuRenderer.observer.uploaded(true, mesh.vertexCount());
-            LOG.debug("Uploaded {} hand parts, {} vertices", count, mesh.vertexCount());
+            LOG.debug("Uploaded {} {} parts, {} vertices", count, world ? "world" : "hand", mesh.vertexCount());
             return batch;
         } catch (RuntimeException | Error error) {
             mesh.close();
@@ -94,14 +94,21 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
     public boolean draw(List<DrawEntry> entries, int frame, GpuTextureView color, GpuTextureView depth,
                         GpuTextureView texture, GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest) {
         if (unavailable || entries.size() != matrices.length || depth == null) return false;
-        var hand = dev.engine_room.flywheel.api.skin.HandTarget.capture(
-                net.minecraft.client.Minecraft.getInstance().getMainRenderTarget());
-        if (hand == null || !hand.matches(color, depth)) return false;
+        var world = entries.getFirst().world();
+        var target = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
+        if (world == null) {
+            var hand = dev.engine_room.flywheel.api.skin.HandTarget.capture(target);
+            if (hand == null || !hand.matches(color, depth)) return false;
+        } else if (RenderSystem.outputColorTextureOverride != null || RenderSystem.outputDepthTextureOverride != null
+                || target.getColorTextureView() != color || target.getDepthTextureView() != depth) {
+            return false;
+        }
         var display = entries.getFirst().display();
         var textureId = entries.getFirst().texture();
         for (int i = 0; i < matrices.length; i++) {
             DrawEntry entry = entries.get(i);
-            if (!java.util.Objects.equals(entry.display(), display) || entry.bone().batch != this || entry.bone().firstVertex != mesh.firstVertex(i)
+            if (entry.world() != world || !java.util.Objects.equals(entry.display(), display)
+                    || entry.bone().batch != this || entry.bone().firstVertex != mesh.firstVertex(i)
                     || !textureId.equals(entry.texture())) return false;
         }
 
@@ -109,7 +116,8 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
         var appearance = com.tacz.guns.client.renderer.item.ItemSkins.model(display);
         if (appearance != null) {
             try {
-                var replacement = appearance.prepare(binding, names, lights);
+                var replacement = world == null ? appearance.prepare(binding, names, lights)
+                        : appearance.prepareWorld(binding, names, lights, display);
                 if (replacement != null) {
                     texture = net.minecraft.client.Minecraft.getInstance().getTextureManager()
                             .getTexture(appearance.texture).getTextureView();
@@ -140,7 +148,8 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
 
         // Once submitted, propagate errors to TML's existing session guard. Never replay a partial pass.
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        try (var pass = encoder.createRenderPass(() -> "Flywheel rigid hand", color, OptionalInt.empty(),
+        try (var pass = encoder.createRenderPass(() -> world == null ? "Flywheel rigid hand" : "Flywheel rigid world",
+                color, OptionalInt.empty(),
                 depth, OptionalDouble.empty())) {
             pass.setPipeline(RigidPartMesh.pipeline());
             var scissor = RenderSystem.getScissorStateForRenderTypeDraws();
@@ -151,12 +160,17 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
             pass.bindTexture("Sampler2", lightmap, nearest);
             selected.draw(pass, palette, indexBuffer, indices.type());
         }
-        if (PolyMeshGpuRenderer.observer != null) PolyMeshGpuRenderer.observer.drawn(true, selected.vertexCount());
+        var observer = PolyMeshGpuRenderer.observer;
+        if (observer != null) {
+            if (world == null) observer.drawn(true, selected.vertexCount());
+            else observer.worldDrawn(world.context(), display, selected != mesh, selected.vertexCount());
+        }
         return true;
     }
 
     @Override
     public void close() {
+        com.tacz.guns.client.renderer.item.ItemSkins.releaseBatch(binding);
         mesh.close();
     }
 }
