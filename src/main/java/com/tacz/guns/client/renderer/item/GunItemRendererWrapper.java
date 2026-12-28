@@ -328,6 +328,11 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
     @Override
     public void renderByItem(@Nonnull ItemStack stack, @Nonnull ItemDisplayContext transformType, @Nonnull PoseStack poseStack, @Nonnull SubmitNodeCollector collector,
                              int pPackedLight, int pPackedOverlay) {
+        renderByItem(stack, transformType, poseStack, collector, pPackedLight, pPackedOverlay, null);
+    }
+
+    void renderByItem(ItemStack stack, ItemDisplayContext transformType, PoseStack poseStack, SubmitNodeCollector collector,
+                      int pPackedLight, int pPackedOverlay, @Nullable WorkbenchMaterial<Identifier> preview) {
         if (!(stack.getItem() instanceof IGun)) {
             return;
         }
@@ -393,6 +398,8 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             // 渲染枪械模型
             if (ItemSkins.worldContext(transformType)) {
                 gunTexture = ItemSkins.texture(stack, gunTexture, false);
+            } else if (transformType == FIXED && preview != null) {
+                gunTexture = ItemSkins.previewTexture(preview, stack, gunTexture);
             }
             RenderType renderType = RenderTypes.entityCutout(gunTexture);
             gunModel.submit(poseStack, stack, transformType, collector, renderType, gunTexture, pPackedLight, pPackedOverlay);

@@ -61,6 +61,9 @@ public record GunPreviewRenderState(ItemStackRenderState item,
                                     @Nullable ScreenRectangle scissorArea,
                                     @Nullable ScreenRectangle bounds) implements PictureInPictureRenderState {
 
+    /** Only the workbench carries this marker. World item frames also use FIXED. */
+    public static final class WorkbenchItem extends ItemStackRenderState {}
+
     public GunPreviewRenderState(ItemStackRenderState item,
                                  int x0, int y0, int x1, int y1,
                                  float scale, float pitch, float yaw,

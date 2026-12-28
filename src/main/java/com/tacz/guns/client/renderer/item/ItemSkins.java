@@ -53,6 +53,19 @@ public final class ItemSkins {
         return key == null ? fallback : Bridge.texture(key, fallback, icon);
     }
 
+    @Nullable
+    static WorkbenchMaterial<Identifier> preview(ItemStack stack) {
+        if (!enabled) return null;
+        Identifier key = displayKey(stack);
+        return key == null ? null : Bridge.preview(key);
+    }
+
+    static Identifier previewTexture(WorkbenchMaterial<Identifier> preview, ItemStack stack, Identifier host) {
+        if (!enabled) return host;
+        Identifier key = displayKey(stack);
+        return key == null ? host : Bridge.previewTexture(preview, key, host);
+    }
+
     public static boolean worldContext(ItemDisplayContext context) {
         return enabled && (context == ItemDisplayContext.GROUND
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
@@ -264,6 +277,17 @@ public final class ItemSkins {
         static void identity(ItemStackRenderState state, Identifier id) {
             var binding = TEXTURES.get(id);
             if (binding != null) state.appendModelIdentityElement(binding.iconIdentity());
+        }
+
+        @Nullable
+        static WorkbenchMaterial<Identifier> preview(Identifier key) {
+            var binding = TEXTURES.get(key);
+            return binding == null ? null : WorkbenchMaterial.capture(key, binding.iconIdentity(), MODELS.containsKey(key));
+        }
+
+        static Identifier previewTexture(WorkbenchMaterial<Identifier> preview, Identifier key, Identifier host) {
+            var binding = TEXTURES.get(key);
+            return binding == null ? host : preview.resolve(key, binding.iconIdentity(), MODELS.containsKey(key), binding.base(), host);
         }
 
         static Identifier texture(Identifier id, Identifier fallback, boolean icon) {

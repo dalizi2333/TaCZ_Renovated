@@ -6,6 +6,7 @@ import com.mojang.math.Transformation;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.tacz.guns.GunMod;
+import com.tacz.guns.client.gui.preview.GunPreviewRenderState;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemModel;
@@ -43,7 +44,7 @@ import java.util.function.Supplier;
 public final class TaczDynamicItemModel implements ItemModel {
     public static final Identifier TYPE_ID = Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "dynamic_item");
 
-    private static final TaczSpecialRenderer SPECIAL_RENDERER = new TaczSpecialRenderer();
+    private static final TaczSpecialRenderer SPECIAL_RENDERER = new TaczSpecialRenderer(null);
 
     /**
      * 模型包围盒的角点，供 {@code ItemStackRenderState#visitExtents} 计算
@@ -149,7 +150,9 @@ public final class TaczDynamicItemModel implements ItemModel {
         RenderArgument argument = new RenderArgument(stack.copy(), displayContext);
         layer.setExtents(EXTENTS);
         layer.setLocalTransform(this.transformation);
-        layer.setupSpecialModel(SPECIAL_RENDERER, argument);
+        var preview = displayContext == ItemDisplayContext.FIXED && state instanceof GunPreviewRenderState.WorkbenchItem
+                ? ItemSkins.preview(argument.stack()) : null;
+        layer.setupSpecialModel(preview == null ? SPECIAL_RENDERER : new TaczSpecialRenderer(preview), argument);
         this.properties.applyToLayer(layer, displayContext);
 
         // 26.2 修复：物品栏图标空白的根因。
@@ -204,7 +207,7 @@ public final class TaczDynamicItemModel implements ItemModel {
     public record RenderArgument(ItemStack stack, ItemDisplayContext displayContext) {
     }
 
-    private static final class TaczSpecialRenderer implements SpecialModelRenderer<RenderArgument> {
+    private record TaczSpecialRenderer(WorkbenchMaterial<Identifier> preview) implements SpecialModelRenderer<RenderArgument> {
         @Override
         public void submit(RenderArgument argument,
                            PoseStack poseStack,
@@ -215,7 +218,9 @@ public final class TaczDynamicItemModel implements ItemModel {
                            int outlineColor) {
             BuiltinItemRendererRegistry.DynamicItemRenderer renderer =
                     BuiltinItemRendererRegistry.INSTANCE.get(argument.stack().getItem());
-            if (renderer != null) {
+            if (preview != null && renderer instanceof GunItemRendererWrapper gun) {
+                gun.renderByItem(argument.stack(), argument.displayContext(), poseStack, collector, light, overlay, preview);
+            } else if (renderer != null) {
                 renderer.render(argument.stack(), argument.displayContext(), poseStack, collector, light, overlay);
             }
         }

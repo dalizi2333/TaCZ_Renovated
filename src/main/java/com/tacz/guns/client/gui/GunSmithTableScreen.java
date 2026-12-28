@@ -756,7 +756,7 @@ public class GunSmithTableScreen extends AbstractContainerScreen<GunSmithTableMe
 
         float yaw = (System.currentTimeMillis() % (long) rotationPeriodMs) * (360f / rotationPeriodMs);
 
-        ItemStackRenderState renderState = new ItemStackRenderState();
+        ItemStackRenderState renderState = new GunPreviewRenderState.WorkbenchItem();
         resolver.updateForTopItem(renderState, result, ItemDisplayContext.FIXED, mc.level, mc.player, 0);
 
         // 上游用 RenderSystem.enableScissor 把预览限制在面板可视框内；26.2 交给 PIP 的 scissorArea。
