@@ -170,8 +170,9 @@ public final class TaczDynamicItemModel implements ItemModel {
         //   - 决定 TACZ 外观的 gun/attachment/ammo id 与关键组件
         // 这样同一把枪在相邻帧能命中同一槽位，图标得以正常绘制。
         state.appendModelIdentityElement(identityKeyOf(stack, displayContext));
-        if (displayContext == ItemDisplayContext.GUI && stack.getItem() instanceof com.tacz.guns.api.item.IGun item) {
-            ItemSkins.identity(state, item.getGunId(stack));
+        if (displayContext == ItemDisplayContext.GUI) {
+            // Use the submitted snapshot. Only an installed icon affects the atlas identity.
+            ItemSkins.identity(state, argument.stack());
         }
     }
 

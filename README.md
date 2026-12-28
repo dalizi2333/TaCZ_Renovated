@@ -75,7 +75,7 @@ ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩
 
 **Flywheel 第一人称合批（实验性，可选）**。装有配套 Flywheel 时，TML 可将普通受光裁切
 （lit cutout）中同纹理、骨骼齐全且顺序与烘焙一致的一组网格合为一次绘制。
-光影、半透明、世界和 PIP 沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。断线后恢复原外观。启动参数 `-Dtacz.flywheel.enabled=false`
+光影、半透明、世界和 PIP 沿用原绘制路径。服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可在合批路径上按宿主部件名替换第一人称网格。服务器可以为同型号的单把枪指定[独立外观](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。该枪没有授权时显示原外观，不借用同型号的通用皮肤。断线后恢复原外观。启动参数 `-Dtacz.flywheel.enabled=false`
 可关闭合批。详见[适用范围与对照记录](docs/records/FLYWHEEL_HAND_26_1_2.md)。
 
 **镜内画中画（PIP）与镜内裁切**（v4/v5）：除经典整屏变焦外，还提供重投影 PIP 与
@@ -248,7 +248,7 @@ zip 可以直接加载，也可以解压为目录。无论哪种形式，包根�
 
 桌面程序只需使用独立的 [tacz-model](docs/DEVELOPMENT.md#桌面模型库)。执行 `./gradlew -p model build` 即可生成 Java 21 的类库和源码包，无需安装 Minecraft 或 Flywheel。
 
-NeoForge 模组需要 JDK 25 和带 `RigidPartMesh` 的配套 Flywheel 本地 JAR。编译时需要此 JAR，玩家可选装。
+NeoForge 模组需要 JDK 25 和带 `RigidPartMesh` 和 `ItemSkinInstance` 的配套 Flywheel 本地 JAR。编译时需要此 JAR，玩家可选装。
 可用 `-PflywheelJar` 指定路径，默认位置见[开发指南](docs/DEVELOPMENT.md)。
 
 ```bash

@@ -18,6 +18,8 @@
 
 ### 新增
 
+- **单把枪的会话外观**。已标记枪的第一人称材质、手部网格和物品栏图标使用[同一个实例键](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。撤权后该枪显示本地原样。未标记枪仍可按内容 ID 换肤。
+
 - **独立桌面模型库**。[tacz-model](docs/DEVELOPMENT.md#桌面模型库) 提供 Java 21 的 TML `poly_mesh` 解析和顶点烘焙，与模组复用实现，可发布到本地 Maven 仓库。
 
 - **可选的 Flywheel 第一人称合批**。TML 仅合并普通 lit cutout 中纹理相同、完整且按烘焙顺序提交的骨骼组。

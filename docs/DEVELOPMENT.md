@@ -8,7 +8,7 @@
 
 - **JDK 25**（Minecraft 26.1.2 / NeoForge 官方要求）
 - Gradle Wrapper 9.2.1（仓库自带，勿升级）
-- 编译需要包含 `dev.engine_room.flywheel.backend.item.RigidPartMesh` 的配套 Flywheel JAR
+- 编译需要包含 `dev.engine_room.flywheel.backend.item.RigidPartMesh` 和 `dev.engine_room.flywheel.api.skin.ItemSkinInstance` 的配套 Flywheel JAR
   （`compileOnly`）。先在配套仓库执行 `./gradlew :flywheel-neoforge:jar`。
   本仓库默认读取 `../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar`，
   也可给下列命令追加 `-PflywheelJar=/path/to/flywheel-neoforge-1.0.7-mc26.1.jar`。
@@ -47,6 +47,8 @@ dependencies {
 通过 `com.tacz.guns.compat.meshloader.core.PartModel.read(Reader)` 读取单个几何文件，遍历 `parts()` 获得部件枢轴和网格。用 `part.mesh().writeTriangles(buffer, slot)` 将三角形写入本机字节序缓冲区。每个四边形需要 6 × 36 字节，顶点顺序与[部件烘焙说明](records/portable-poly-mesh.md)一致。宿主负责纹理、姿态、动画和绘制。参考[独立调用测试](../model/src/smoke/java/com/tacz/guns/compat/meshloader/core/PartModelCheck.java)及[打包和验证记录](records/MODEL_LIBRARY_26_1_2.md)。
 
 ### 第一人称 TML 合批与资源加载
+
+为同型号枪分配不同外观时，服务端在发放单件、不可堆叠的枪之前调用 `ItemSkinInstance.mark(stack, adapter, content, instance)`。适配器用 `tacz:display`，内容 ID 取 `IGun#getGunId(stack)`，每件使用独立 UUID。下发材质、模型和撤权时，均用 `ItemSkinInstance.key(instance)` 作为目标。授权由服务端校验，物品标记只标识目标。未标记枪仍按内容 ID 查询。客户端可用 `ItemSkins.displayKey(stack)` 查询当前目标，详见[接口与验收边界](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。
 
 只有传入 `-PwithFlywheel` 才会把配套 JAR 加入开发运行环境。安装后可用 JVM 参数
 `-Dtacz.flywheel.enabled=false` 单独关闭合批。按[手部验收记录](records/FLYWHEEL_HAND_26_1_2.md)

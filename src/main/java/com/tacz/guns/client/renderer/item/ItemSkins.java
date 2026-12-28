@@ -6,6 +6,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
+import javax.annotation.Nullable;
+
 /** Keep all Flywheel descriptors behind an optional class boundary. */
 public final class ItemSkins {
     private static boolean enabled;
@@ -22,13 +24,28 @@ public final class ItemSkins {
         }
     }
 
-    static void identity(ItemStackRenderState state, Identifier id) {
-        if (enabled) Bridge.identity(state, id);
+    /**
+     * Resolve the same target for the hand, material and GUI. A marked gun keeps its exact
+     * key even before authorization or after revocation. Never retry a missed lookup by gun id.
+     * Returns null for non-guns. Content ids remain usable without the optional adapter.
+     */
+    @Nullable
+    public static Identifier displayKey(ItemStack stack) {
+        if (!(stack.getItem() instanceof IGun gun)) return null;
+        Identifier content = gun.getGunId(stack);
+        return enabled ? Bridge.target(stack, content) : content;
+    }
+
+    static void identity(ItemStackRenderState state, ItemStack stack) {
+        if (!enabled) return;
+        Identifier key = displayKey(stack);
+        if (key != null) Bridge.identity(state, key);
     }
 
     static Identifier texture(ItemStack stack, Identifier fallback, boolean icon) {
-        if (!enabled || !(stack.getItem() instanceof IGun item)) return fallback;
-        return Bridge.texture(item.getGunId(stack), fallback, icon);
+        if (!enabled) return fallback;
+        Identifier key = displayKey(stack);
+        return key == null ? fallback : Bridge.texture(key, fallback, icon);
     }
 
     public static long revision(Identifier id) {
@@ -36,9 +53,9 @@ public final class ItemSkins {
     }
 
     public static Identifier modelKey(ItemStack stack) {
-        if (!enabled || !(stack.getItem() instanceof IGun item)) return null;
-        Identifier id = item.getGunId(stack);
-        return Bridge.MODELS.containsKey(id) ? id : null;
+        if (!enabled) return null;
+        Identifier key = displayKey(stack);
+        return key != null && Bridge.MODELS.containsKey(key) ? key : null;
     }
 
     public static DisplayModel model(Identifier id) {
@@ -90,6 +107,22 @@ public final class ItemSkins {
     }
 
     private static final class Bridge implements dev.engine_room.flywheel.api.skin.ClientSkins.Receiver {
+        private static final Identifier ADAPTER = Identifier.fromNamespaceAndPath("tacz", "display");
+
+        // Link the optional API at setup, before registering the receiver. An older Flywheel
+        // lacking this method must not fail later in a render callback.
+        @FunctionalInterface
+        private interface InstanceTarget {
+            @Nullable Identifier resolve(ItemStack stack, Identifier adapter, Identifier content);
+        }
+
+        private static final InstanceTarget INSTANCE = dev.engine_room.flywheel.api.skin.ItemSkinInstance::target;
+
+        static Identifier target(ItemStack stack, Identifier content) {
+            Identifier marked = INSTANCE.resolve(stack, ADAPTER, content);
+            return marked == null ? content : marked;
+        }
+
         static final java.util.Map<Identifier, DisplayModel> MODELS = new java.util.HashMap<>();
 
         @Override
@@ -118,8 +151,7 @@ public final class ItemSkins {
                 new dev.engine_room.flywheel.api.skin.SkinTextures();
 
         static void register() {
-            dev.engine_room.flywheel.api.skin.ClientSkins.register(
-                    Identifier.fromNamespaceAndPath("tacz", "display"), new Bridge());
+            dev.engine_room.flywheel.api.skin.ClientSkins.register(ADAPTER, new Bridge());
         }
 
         static void identity(ItemStackRenderState state, Identifier id) {
