@@ -180,7 +180,7 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         // The PIP projection and targets exist only during this call. Never enqueue these poses
         // for a hand/world flush. Cubes, attachments and translucent host parts retain their UVs.
         if (workbench && previewKey != null && light == PolyMeshGpuRenderer.FULL_BRIGHT
-                && PolyMeshGpuRenderer.isGpuPathUsable()) {
+                && PolyMeshGpuRenderer.isPreviewPathUsable()) {
             int generation = PolyMeshGpuRenderer.getBakeGeneration();
             if (previewGeneration != generation) {
                 releasePreview();
@@ -386,6 +386,7 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         }
         gpuBaked = allOk && !bakedBones.isEmpty();
         if (gpuBaked) {
+            PolyMeshGpuRenderer.indexShaderParts(polyMeshModel, lightKey, bakeFormat, bakedBones);
             bakedLightKey = lightKey;
             bakedGeneration = generation;
             bakedFormat = bakeFormat;
@@ -491,6 +492,7 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
             }
             return null;
         }
+        PolyMeshGpuRenderer.indexShaderParts(polyMeshModel, lightKey, bakeFormat, bones);
         worldBakedByLight.put(lightKey, bones);
         while (worldBakedByLight.size() > cap) {
             // access-order LinkedHashMap：迭代器首位即最久未访问档。

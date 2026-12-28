@@ -10,7 +10,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.tacz.guns.compat.meshloader.config.PolyRenderPolicy;
 import com.tacz.guns.client.renderer.item.ItemSkins;
-import com.tacz.guns.compat.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import com.tacz.guns.compat.meshloader.core.PolyMesh;
@@ -18,6 +17,7 @@ import com.tacz.guns.compat.meshloader.core.PolyMeshModel;
 import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.BakedBone;
 import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.DrawEntry;
 import dev.engine_room.flywheel.backend.item.RigidPartMesh;
+import dev.engine_room.flywheel.lib.internal.FlwLibLink;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -157,7 +157,7 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
     static PolyMeshGpuRenderer.Preview preview(PolyMeshModel model) {
         int count = 0;
         for (var name : model.getMeshMap().keySet()) if (!model.isTranslucentBone(name)) count++;
-        if (count < 1 || count > RigidPartMesh.MAX_PARTS || !RigidPartMesh.supported()) return null;
+        if (count < 1 || count > RigidPartMesh.MAX_PARTS) return null;
         return new Preview(model, count);
     }
 
@@ -170,7 +170,7 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
         private final int[] lights;
         private final Matrix4f[] poses;
         private int visited;
-        private boolean complete, unavailable;
+        private boolean complete, unavailable, drawn;
 
         Preview(PolyMeshModel host, int count) {
             this.host = host;
@@ -204,7 +204,14 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
 
         @Override
         public boolean draw(PolyMeshModel model, PoseStack stack, Identifier key) {
-            if (unavailable || model != host || IrisCompat.isUsingRenderPack()) return false;
+            if (unavailable || model != host) return false;
+            if (!FlwLibLink.INSTANCE.isShaderPackInUse()) return drawPreview(stack, key);
+            // Iris extends BufferBuilder independently of getVertexFormat() in a level pass.
+            // Keep precompile, upload and draw together in Flywheel's synchronous GUI scope.
+            return FlwLibLink.INSTANCE.drawOutsideIris(() -> drawn = drawPreview(stack, key)) && drawn;
+        }
+
+        private boolean drawPreview(PoseStack stack, Identifier key) {
             var color = RenderSystem.outputColorTextureOverride;
             var depth = RenderSystem.outputDepthTextureOverride;
             var mc = Minecraft.getInstance();
@@ -217,10 +224,12 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
             visited = 0;
             host.visitBones(stack, true, this);
             if (visited != names.length) return false;
-            complete = true;
             RigidPartMesh replacement;
             GpuTextureView texture, lightmap;
             try {
+                if (RigidPartMesh.pipeline().getVertexFormat() != DefaultVertexFormat.ENTITY) return false;
+                if (!complete && !RigidPartMesh.supported()) return false;
+                complete = true;
                 lightmap = mc.gameRenderer.lightmap();
                 if (lightmap == null) return false;
                 texture = mc.getTextureManager().getTexture(appearance.texture).getTextureView();

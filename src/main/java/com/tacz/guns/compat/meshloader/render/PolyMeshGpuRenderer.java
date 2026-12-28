@@ -1,6 +1,8 @@
 package com.tacz.guns.compat.meshloader.render;
 
 import com.tacz.guns.compat.meshloader.config.MeshyConfig;
+import com.tacz.guns.compat.meshloader.config.PolyRenderPolicy;
+import com.tacz.guns.client.renderer.item.ItemSkins;
 import com.tacz.guns.compat.meshloader.core.PolyMesh;
 import com.tacz.guns.compat.meshloader.core.PolyMeshModel;
 import com.mojang.blaze3d.buffers.GpuBuffer;
@@ -149,6 +151,9 @@ public final class PolyMeshGpuRenderer {
         void uploaded(boolean flywheel, int vertices);
         default void worldDrawn(ItemDisplayContext context, Identifier key, boolean replacement, int vertices) {}
         default void worldUploaded(Identifier key, GpuBuffer buffer, int vertices) {}
+        default void shaderUploaded(Identifier key, boolean world, GpuBuffer buffer, int vertices, int stride) {}
+        default void beforeShaderRange(DrawEntry entry, int firstVertex) {}
+        default void afterShaderRange(DrawEntry entry, boolean completed) {}
         default boolean forceRanges() { return false; }
     }
     public static DrawObserver observer;
@@ -170,10 +175,14 @@ public final class PolyMeshGpuRenderer {
 
     static int currentFrame() { return frameId; }
 
+    // The off-screen workbench has its own lightmap and pipeline checks, independent of hand flushes.
+    public static boolean isPreviewPathUsable() {
+        return !batchUnavailable && !gpuDisabledThisSession && MeshyConfig.GPU_BAKING.get();
+    }
+
     @javax.annotation.Nullable
     public static Preview preview(PolyMeshModel model) {
-        if (batchUnavailable || IrisCompat.isUsingRenderPack() || bakeFormat() != DefaultVertexFormat.ENTITY
-                || !Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
+        if (!Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
                 || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return null;
         try {
             return FlywheelParts.preview(model);
@@ -224,16 +233,21 @@ public final class PolyMeshGpuRenderer {
     private static final int LIGHT_GRID = 4;
 
     /** 有 lightmap 采样（Sampler2）的 lit 管线；拿不到 lightmap 时用 EMISSIVE。 */
-    private static final RenderPipeline LIT_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-                    .withLocation(Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "pipeline/mesh_entity"))
+    private static final RenderPipeline LIT_PIPELINE = makeMeshPipeline("pipeline/mesh_entity", true);
+    private static final RenderPipeline EMISSIVE_PIPELINE = makeMeshPipeline("pipeline/mesh_entity_emissive", false);
+    // Iris assigns a program to a pipeline once. Never share a HAND pipeline with ENTITIES.
+    private static final RenderPipeline WORLD_LIT_PIPELINE = makeMeshPipeline("pipeline/mesh_entity_world", true);
+    private static final RenderPipeline WORLD_EMISSIVE_PIPELINE = makeMeshPipeline("pipeline/mesh_entity_world_emissive", false);
+
+    private static RenderPipeline makeMeshPipeline(String path, boolean lit) {
+        var builder = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath(GunMod.MOD_ID, path))
                     .withVertexShader("core/entity")
                     .withFragmentShader("core/entity")
                     .withShaderDefine("ALPHA_CUTOUT", 0.1F)
                     .withShaderDefine("NO_OVERLAY")
                     .withShaderDefine("NO_CARDINAL_LIGHTING")
                     .withSampler("Sampler0")
-                    .withSampler("Sampler2")
                     .withCull(false)
                     .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
                     // 26.1.2（frame-graph/RenderState 纪元）：Builder 没有
@@ -243,8 +257,11 @@ public final class PolyMeshGpuRenderer {
                     // WRITE_COLOR ≙ withColorWrite(true)；blend 保持空 = withColorWrite(true) 的无混合全写。
                     .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
                     .withColorTargetState(new ColorTargetState(java.util.Optional.empty(),
-                            ColorTargetState.WRITE_COLOR))
-                    .build());
+                            ColorTargetState.WRITE_COLOR));
+        if (lit) builder.withSampler("Sampler2");
+        else builder.withShaderDefine("EMISSIVE");
+        return RenderPipelines.register(builder.build());
+    }
 
     /**
      * 手部 lit 管线的「孔外掩码」变体：片元着色器换成 {@code core/mesh_entity_scope_clip}
@@ -283,33 +300,12 @@ public final class PolyMeshGpuRenderer {
         return pipeline;
     }
 
-    private static final RenderPipeline EMISSIVE_PIPELINE = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-                    .withLocation(Identifier.fromNamespaceAndPath(GunMod.MOD_ID, "pipeline/mesh_entity_emissive"))
-                    .withVertexShader("core/entity")
-                    .withFragmentShader("core/entity")
-                    .withShaderDefine("ALPHA_CUTOUT", 0.1F)
-                    .withShaderDefine("EMISSIVE")
-                    .withShaderDefine("NO_OVERLAY")
-                    .withShaderDefine("NO_CARDINAL_LIGHTING")
-                    .withSampler("Sampler0")
-                    .withCull(false)
-                    .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
-                    // 26.1.2（frame-graph/RenderState 纪元）：Builder 没有
-                    // withDepthTestFunction/withDepthWrite/withColorWrite，深度配置走聚合形态
-                    // DepthStencilState(CompareOp, writeDepth)，颜色写掩码走 ColorTargetState。
-                    // LESS_THAN_OR_EQUAL ≙ 1.21.11 的 DepthTestFunction.LEQUAL_DEPTH_TEST；
-                    // WRITE_COLOR ≙ withColorWrite(true)；blend 保持空 = withColorWrite(true) 的无混合全写。
-                    .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
-                    .withColorTargetState(new ColorTargetState(java.util.Optional.empty(),
-                            ColorTargetState.WRITE_COLOR))
-                    .build());
-
     /** 一根骨骼烘出的常驻 VBO。顶点是骨骼本地坐标，light 已按量化档烘进 UV2。 */
     public static final class BakedBone {
         public final GpuBuffer vertexBuffer;
         public final int indexCount;
         final HandBatch batch;
+        private ShaderLayout shaderLayout;
         final int firstVertex;
         /**
          * 烘进 buffer 的顶点格式（pass 消费端 {@code RenderPipeline#getVertexFormat()} 的当刻
@@ -331,8 +327,77 @@ public final class PolyMeshGpuRenderer {
         }
 
         public void close() {
+            if (shaderLayout != null) shaderLayout.release();
             if (batch == null) vertexBuffer.close();
             else if (batches.remove(batch)) batch.close();
+        }
+    }
+
+    /** Attach the host traversal order to this light/format generation. No grant is captured here. */
+    public static void indexShaderParts(PolyMeshModel model, int light, VertexFormat format, Map<String, BakedBone> bones) {
+        if (format == DefaultVertexFormat.ENTITY || !IrisCompat.isUsingRenderPack()
+                || !Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
+                || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return;
+        var order = new ArrayList<String>();
+        model.visitBones(new PoseStack(), true, (name, pose) -> {
+            if (bones.containsKey(name)) order.add(name);
+            return true;
+        });
+        if (order.size() != bones.size() || order.stream().distinct().count() != bones.size()) return;
+        var layout = new ShaderLayout(order.toArray(String[]::new));
+        for (int i = 0; i < order.size(); i++) {
+            String name = order.get(i);
+            layout.host[i] = bones.get(name);
+            layout.lights[i] = model.isIlluminatedBone(name) ? PolyRenderPolicy.illuminatedLight(light) : light;
+            layout.host[i].shaderLayout = layout;
+        }
+    }
+
+    private static final class ShaderLayout {
+        final String[] names;
+        final int[] lights;
+        final BakedBone[] host;
+        boolean failed, released;
+
+        ShaderLayout(String[] names) {
+            this.names = names;
+            this.lights = new int[names.length];
+            this.host = new BakedBone[names.length];
+        }
+
+        void release() {
+            if (!released) ItemSkins.releaseBatch(this);
+            released = true;
+        }
+
+        boolean replace(List<DrawEntry> entries, VertexFormat format) {
+            if (failed || released || entries.size() != host.length) return false;
+            var first = entries.getFirst();
+            var key = first.display();
+            if (key == null) return false;
+            for (int i = 0; i < host.length; i++) {
+                var entry = entries.get(i);
+                if (entry.bone() != host[i] || entry.world() != first.world()
+                        || !key.equals(entry.display()) || !first.texture().equals(entry.texture())) return false;
+            }
+            // Resolve at flush, not submit. Revocation, an unmarked copy or a different
+            // observer must never inherit the last session VBO bound to this host.
+            var skin = ItemSkins.model(key);
+            if (skin == null || resolveTextureView(skin.texture) == null) return false;
+            ShaderMesh mesh;
+            try {
+                mesh = skin.prepareShader(this, names, lights, format, key, first.world() != null);
+            } catch (RuntimeException | LinkageError ex) {
+                failed = true;
+                LOGGER.warn("Keeping host mesh for this shader layout", ex);
+                return false;
+            }
+            if (mesh == null || mesh.buffer().isClosed()) return false;
+            for (int i = 0; i < host.length; i++) {
+                var entry = entries.get(i);
+                entries.set(i, new DrawEntry(entry.model(), skin.texture, mesh.range(i), key, entry.world()));
+            }
+            return true;
         }
     }
 
@@ -1071,6 +1136,8 @@ public final class PolyMeshGpuRenderer {
                 && ScopeRenderTypes.magnificationSupportsLensClip()) {
             pipeline = LIT_PIPELINE_CLIP;
             apertureClip = true;
+        } else if (irisFlush && worldPass) {
+            pipeline = lit ? WORLD_LIT_PIPELINE : WORLD_EMISSIVE_PIPELINE;
         } else {
             pipeline = lit ? LIT_PIPELINE : EMISSIVE_PIPELINE;
         }
@@ -1138,6 +1205,10 @@ public final class PolyMeshGpuRenderer {
             if (view != null && group.draw(drawable, frameId, colorView, depthView, view, lightmapView,
                     linearSampler, nearestSampler)) return;
         }
+        var layout = drawable.getFirst().bone().shaderLayout;
+        boolean shaderReplacement = irisFlush && layout != null && lit && !formatChanged && !apertureClip
+                && (!worldPass || world != null && !isInsideScopeLevelRender())
+                && layout.replace(drawable, passFormat);
         Matrix4f flushMv = new Matrix4f(RenderSystem.getModelViewMatrix());
 
         Map<Identifier, List<DrawEntry>> byTexture = new HashMap<>();
@@ -1217,6 +1288,11 @@ public final class PolyMeshGpuRenderer {
                     pass.enableScissor(scissor.x(), scissor.y(), scissor.width(), scissor.height());
                 }
                 RenderSystem.bindDefaultUniforms(pass);
+                // The Iris entity program consumes the overlay sampler even with NO_OVERLAY
+                // coordinates. Without it GlCommandEncoder rejects the draw before binding albedo.
+                if (irisFlush && worldPass) {
+                    pass.bindTexture("Sampler1", mc.gameRenderer.overlayTexture().getTextureView(), nearestSampler);
+                }
                 if (lit) {
                     pass.bindTexture("Sampler2", lightmapView, nearestSampler);
                 }
@@ -1266,7 +1342,7 @@ public final class PolyMeshGpuRenderer {
                         // 无光影单批次内相邻同纹理不重复 bind；光影下每 pass 只有一根骨骼，
                         // 必然重新 bind ⇒ 重新走 onSetAlbedoTex。
                         if (textureView != boundTextureView) {
-                            pass.bindTexture("Sampler0", textureView, linearSampler);
+                            pass.bindTexture("Sampler0", textureView, shaderReplacement ? nearestSampler : linearSampler);
                             boundTextureView = textureView;
                         }
 
@@ -1290,7 +1366,15 @@ public final class PolyMeshGpuRenderer {
                             pass.setIndexBuffer(indices.getBuffer(entry.bone().indexCount), indices.type());
                             // 1.21.11 drawIndexed(baseVertex, firstIndex, count, instanceCount)：
                             // 顺序索引缓冲 0..count-1，故 baseVertex=0、firstIndex=0、单实例。
-                            pass.drawIndexed(entry.bone().firstVertex, 0, entry.bone().indexCount, 1);
+                            var probe = shaderReplacement ? observer : null;
+                            boolean completed = false;
+                            if (probe != null) probe.beforeShaderRange(entry, entry.bone().firstVertex);
+                            try {
+                                pass.drawIndexed(entry.bone().firstVertex, 0, entry.bone().indexCount, 1);
+                                completed = true;
+                            } finally {
+                                if (probe != null) probe.afterShaderRange(entry, completed);
+                            }
                             if (world != null) worldVertices += entry.bone().indexCount / 6 * 4;
                             if (!worldPass && observer != null) observer.drawn(false, entry.bone().indexCount / 6 * 4);
                         } finally {
@@ -1308,7 +1392,7 @@ public final class PolyMeshGpuRenderer {
         }
 
         if (world != null && observer != null && worldVertices > 0) {
-            observer.worldDrawn(world.context(), world.key(), false, worldVertices);
+            observer.worldDrawn(world.context(), world.key(), shaderReplacement, worldVertices);
         }
         // 首帧判据日志放在 pass 关闭之后（姊妹 26bb33c5 语义）：drawList 体内字面满足
         // 「只留 bind/draw/scissor」，日志只影响时序（同帧、pass 关闭后），绘制内容不变。

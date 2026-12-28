@@ -1,7 +1,9 @@
 package com.tacz.guns.client.renderer.item;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.compat.meshloader.render.ShaderMesh;
 import dev.engine_room.flywheel.api.skin.SkinAsset;
 import dev.engine_room.flywheel.backend.item.RigidPartMesh;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -110,11 +112,11 @@ public final class ItemSkins {
         private static long vertexBytes;
 
         private static final class Resident {
-            final RigidPartMesh mesh;
+            final AutoCloseable mesh;
             final long bytes;
             int users;
 
-            Resident(RigidPartMesh mesh, long bytes) {
+            Resident(AutoCloseable mesh, long bytes) {
                 this.mesh = mesh;
                 this.bytes = bytes;
             }
@@ -146,6 +148,19 @@ public final class ItemSkins {
         private enum Use { HAND, WORLD, PREVIEW }
 
         private RigidPartMesh resolve(Object batch, String[] names, int[] lights, Use use, @Nullable Identifier worldKey) {
+            return (RigidPartMesh) acquire(batch, names, lights, use, worldKey, null);
+        }
+
+        /** Shader layouts are distinct from rigid batches, but use the same lease and memory budget. */
+        @Nullable
+        public ShaderMesh prepareShader(Object layout, String[] names, int[] lights, VertexFormat format,
+                                        Identifier key, boolean world) {
+            return (ShaderMesh) acquire(layout, names, lights, world ? Use.WORLD : Use.HAND, key, format);
+        }
+
+        @Nullable
+        private AutoCloseable acquire(Object batch, String[] names, int[] lights, Use use,
+                                      @Nullable Identifier worldKey, @Nullable VertexFormat format) {
             if (closed) return null;
             Resident resident = leases.get(batch);
             boolean uploaded = false;
@@ -153,10 +168,10 @@ public final class ItemSkins {
                 var batches = SHARED.get(asset);
                 resident = batches == null ? null : batches.get(batch);
                 if (resident == null) {
-                    long bytes = (long) asset.vertexCount() * DefaultVertexFormat.ENTITY.getVertexSize();
+                    long bytes = (long) asset.vertexCount() * (format == null ? DefaultVertexFormat.ENTITY : format).getVertexSize();
                     // Budget misses must remain retryable, including after a different target is revoked.
                     if (bytes > MAX_VERTEX_BYTES - vertexBytes) return null;
-                    var baked = bake(names, lights);
+                    AutoCloseable baked = format == null ? bake(names, lights) : ShaderMesh.bake(asset, names, lights, format);
                     if (baked == null) {
                         leases.put(batch, null); // This host layout can never match this asset.
                         return null;
@@ -170,9 +185,14 @@ public final class ItemSkins {
                 leases.put(batch, resident);
             }
             if (resident == null) return null;
-            var result = resident.mesh;
-            if (use == Use.HAND) mesh = result;
             var observer = com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.observer;
+            if (resident.mesh instanceof ShaderMesh shader) {
+                if (uploaded && observer != null) observer.shaderUploaded(worldKey, use == Use.WORLD,
+                        shader.buffer(), asset.vertexCount(), format.getVertexSize());
+                return shader;
+            }
+            var result = (RigidPartMesh) resident.mesh;
+            if (use == Use.HAND) mesh = result;
             if (uploaded && observer != null) {
                 if (use == Use.HAND) observer.uploaded(true, result.vertexCount());
                 else if (use == Use.WORLD) observer.worldUploaded(worldKey, result.vertexBuffer(), result.vertexCount());
@@ -212,7 +232,7 @@ public final class ItemSkins {
             vertexBytes -= resident.bytes;
             try {
                 resident.mesh.close();
-            } catch (RuntimeException error) {
+            } catch (Exception error) {
                 // Continue releasing the other host batches even after a driver error.
                 com.mojang.logging.LogUtils.getLogger().warn("Could not release TaCZ replacement mesh", error);
             }

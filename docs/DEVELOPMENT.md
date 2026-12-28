@@ -68,6 +68,10 @@ dependencies {
 验证共享资产库时，使用配套 Flywheel 的 `-PwithPostgres` 构建，在测试内置服进程按 Flywheel 的 `docs/flywheel-aic-postgres.md` 提供数据库环境变量（含 `FW_PG_HOST`），设置 `FW_ADAPTER=tacz:display`、`FW_TARGET=fwprobe:gear`、`FW_PROBE_REGISTRY=true`。此模式不传 `-PskinPort`，不再依赖独立 HTTP 服务。断库、恢复和撤权时的观察点见[旧版探针记录](records/FLYWHEEL_REGISTRY_26_1_2.md)，其中旧服务部署方式已停用。
 发布 JAR 会排除测试类、探针 Mixin 和对应的元数据条目。
 
+复测 [Iris 独立网格](records/FLYWHEEL_IRIS_26_1_2.md)需要提供 `FlwLibLink#drawOutsideIris(Runnable)` 的配套 Flywheel。
+在 Flywheel 的联机脚本中分别使用 `-Parts -Instances -Observers` 和 `-Parts -Combined -Workbench`，两轮都加
+`-IrisFixture <测试目录>`。该目录的 `mods` 放 Iris 和 Sodium，`shaderpacks` 放一份兼容的光影包。仅 A 安装光影。
+
 服务端首次加载和数据包重载时，`CommonAssetsManager` 在 `DefaultDataComponentsBoundEvent`
 的 `SERVER_DATA_LOAD` 分支初始化配方结果。客户端 F3 + T 仅重载资源包，无法覆盖
 [组件绑定时序](records/COMPONENT_BINDING_26_1_2.md)。
