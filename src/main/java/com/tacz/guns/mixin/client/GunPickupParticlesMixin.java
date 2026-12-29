@@ -2,7 +2,7 @@ package com.tacz.guns.mixin.client;
 
 import com.tacz.guns.client.renderer.item.ItemSkins;
 import com.tacz.guns.client.renderer.item.PendingGunPickup;
-import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer;
+import cn.sh1rocu.tacz.compat.meshloader.render.PolyMeshGpuRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.particle.ItemPickupParticle;
 import net.minecraft.client.particle.ItemPickupParticleGroup;

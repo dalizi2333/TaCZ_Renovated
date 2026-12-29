@@ -60,14 +60,6 @@ public class ConsumableItem extends Item implements IConsumable, com.tacz.guns.a
             return InteractionResult.FAIL;
         }
         ItemStack stack = player.getItemInHand(hand);
-        // 【2026-08-27】两端都查冷却，不再只查服务端。
-        // 原来只有服务端查，客户端一律乐观放行 —— 于是「服务端在冷却中、客户端却
-        // startUsingItem」的分叉每次都会发生：客户端走完这轮读条也不会消耗任何东西
-        // （finishUsingItem 的效果段有 !level.isClientSide() 门禁），表现为「读了个空条」。
-        // 客户端这张表由 ServerMessageCustomCooldown 同步、由 PlayerTickEvent.Pre
-        // 每客户端游戏刻推进（NeoForge 原生事件，Player#tick 触发、不分端），
-        // 偏差方向是「只会多拒一会儿」，代价远小于分叉。完整论证见
-        // ThrowableItem#use 的方法注释（同一套冷却机制）。
         CustomItemCoolDowns coolDowns = ModCapabilities.coolDowns(player);
         boolean onCooldown = getCoolDownId(stack).map(coolDowns::isOnCooldown).orElse(false);
         if (onCooldown) {
@@ -190,6 +182,13 @@ public class ConsumableItem extends Item implements IConsumable, com.tacz.guns.a
     @Override
     public com.tacz.guns.client.renderer.item.BuiltinItemRendererRegistry.DynamicItemRenderer getCustomRenderer() {
         return me.xjqsh.lrtactical.client.renderer.item.ConsumableItemRenderer.INSTANCE.get();
+    }
+
+    /** NeoForge's swing hook calls the legacy LR policy on both logical sides. */
+    @Override
+    public boolean onEntitySwing(ItemStack stack, net.minecraft.world.entity.LivingEntity entity,
+                                 net.minecraft.world.InteractionHand hand) {
+        return tacz$onEntitySwing(stack, entity);
     }
 
     @Override

@@ -151,13 +151,22 @@ public final class TaczDynamicItemModel implements ItemModel {
             }
         }
 
-        RenderArgument argument = new RenderArgument(stack.copy(), displayContext);
         layer.setExtents(EXTENTS);
         layer.setLocalTransform(this.transformation);
+        this.properties.applyToLayer(layer, displayContext);
+
+        Identifier sprite = DroppedGunSprite.select(stack, displayContext, owner);
+        if (sprite != null) {
+            sprite = ItemSkins.texture(stack, sprite, true);
+            // Freeze only the appearance, not the entity, a mutable stack, or a high-detail rig.
+            layer.setupSpecialModel(DroppedGunSprite.INSTANCE, sprite);
+            state.appendModelIdentityElement(sprite);
+            return;
+        }
+        var argument = new RenderArgument(stack.copy(), displayContext);
         var preview = displayContext == ItemDisplayContext.FIXED && state instanceof GunPreviewRenderState.WorkbenchItem
                 ? ItemSkins.preview(argument.stack()) : null;
         layer.setupSpecialModel(preview == null ? SPECIAL_RENDERER : new TaczSpecialRenderer(preview), argument);
-        this.properties.applyToLayer(layer, displayContext);
 
         // 26.2 修复：物品栏图标空白的根因。
         //
@@ -211,6 +220,10 @@ public final class TaczDynamicItemModel implements ItemModel {
     public record RenderArgument(ItemStack stack, ItemDisplayContext displayContext) {
     }
 
+    static void visitExtents(Consumer<Vector3fc> output) {
+        for (var extent : EXTENTS.get()) output.accept(extent);
+    }
+
     private record TaczSpecialRenderer(WorkbenchMaterial<Identifier> preview) implements SpecialModelRenderer<RenderArgument> {
         @Override
         public void submit(RenderArgument argument,
@@ -231,9 +244,7 @@ public final class TaczDynamicItemModel implements ItemModel {
 
         @Override
         public void getExtents(Consumer<Vector3fc> output) {
-            for (Vector3fc extent : EXTENTS.get()) {
-                output.accept(extent);
-            }
+            visitExtents(output);
         }
 
         @Override

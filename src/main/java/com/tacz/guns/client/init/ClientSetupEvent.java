@@ -2,6 +2,7 @@ package com.tacz.guns.client.init;
 
 import com.tacz.guns.GunMod;
 import com.tacz.guns.api.client.other.ThirdPersonManager;
+import com.tacz.guns.client.gui.overlay.DisplayCaseLockHint;
 import com.tacz.guns.client.gui.overlay.GunHudOverlay;
 import com.tacz.guns.client.gui.overlay.HeatBarOverlay;
 import com.tacz.guns.client.gui.overlay.InteractKeyTextOverlay;
@@ -12,6 +13,7 @@ import com.tacz.guns.client.input.AimKey;
 import com.tacz.guns.client.input.ConfigKey;
 import com.tacz.guns.client.input.CrawlKey;
 import com.tacz.guns.client.input.FireSelectKey;
+import com.tacz.guns.client.input.GunInputHandler;
 import com.tacz.guns.client.input.InspectKey;
 import com.tacz.guns.client.input.InteractKey;
 import com.tacz.guns.client.input.MeleeKey;
@@ -27,8 +29,10 @@ import com.tacz.guns.client.renderer.item.BuiltinItemRendererRegistry;
 import com.tacz.guns.client.renderer.item.GunItemRendererWrapper;
 import com.tacz.guns.client.renderer.item.GunSmithTableItemRenderer;
 import com.tacz.guns.client.renderer.item.TaczDynamicItemModel;
+import cn.sh1rocu.tacz.compat.meshloader.TaczMeshyIntegration;
 import com.tacz.guns.client.resource.ClientAssetsManager;
 import com.tacz.guns.client.tooltip.ClientAmmoBoxTooltip;
+import com.tacz.guns.client.tooltip.ClientAmmoStorageTooltip;
 import com.tacz.guns.client.tooltip.ClientAttachmentItemTooltip;
 import com.tacz.guns.client.tooltip.ClientBlockItemTooltip;
 import com.tacz.guns.client.tooltip.ClientGunTooltip;
@@ -41,6 +45,7 @@ import com.tacz.guns.compat.shouldersurfing.ShoulderSurfingCompat;
 import com.tacz.guns.compat.zoomify.ZoomifyCompat;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.inventory.tooltip.AmmoBoxTooltip;
+import com.tacz.guns.inventory.tooltip.AmmoStorageTooltip;
 import com.tacz.guns.inventory.tooltip.AttachmentItemTooltip;
 import com.tacz.guns.inventory.tooltip.BlockItemTooltip;
 import com.tacz.guns.inventory.tooltip.GunTooltip;
@@ -50,20 +55,20 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.RegisterSelectItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * IModBusEvent handlers. 26.1 EventBusSubscriber has no Bus enum; MDK 26.1.2 still
- * delivers IModBusEvent to {@code @EventBusSubscriber(modid, Dist.CLIENT)}.
- * Evidence: official MDK ExampleModClient {@code FMLClientSetupEvent};
- * NeoForge 26.1.2.97 sources: RegisterKeyMappingsEvent / AddClientReloadListenersEvent
- * implement IModBusEvent.
+ * Client-side IModBusEvent handlers. Revalidated against NeoForge 26.2.0.64 sources:
+ * RegisterKeyMappingsEvent, RegisterGuiLayersEvent, the item-model events and
+ * AddClientReloadListenersEvent remain mod-bus events.
  */
 @EventBusSubscriber(modid = GunMod.MOD_ID, value = Dist.CLIENT)
 public class ClientSetupEvent {
@@ -72,6 +77,7 @@ public class ClientSetupEvent {
         event.registerCategory(TaCZKeyCategory.TACZ);
         event.register(InspectKey.INSPECT_KEY);
         event.register(ReloadKey.RELOAD_KEY);
+        event.register(GunInputHandler.UNLOAD_KEY);
         event.register(ShootKey.SHOOT_KEY);
         event.register(InteractKey.INTERACT_KEY);
         event.register(FireSelectKey.FIRE_SELECT_KEY);
@@ -81,12 +87,16 @@ public class ClientSetupEvent {
         event.register(ZoomKey.ZOOM_KEY);
         event.register(MeleeKey.MELEE_KEY);
         event.register(ConfigKey.OPEN_CONFIG_KEY);
+        // 1.2.0：视角调校（准星/持枪视角自定义）键位，缺它整个调校界面无法打开
+        event.register(GunInputHandler.VIEW_TUNING_KEY);
     }
 
     @SubscribeEvent
     public static void onRegisterTooltips(RegisterClientTooltipComponentFactoriesEvent event) {
         event.register(GunTooltip.class, ClientGunTooltip::new);
         event.register(AmmoBoxTooltip.class, ClientAmmoBoxTooltip::new);
+        // 1.2.0：弹药库方块物品的弹药清单提示
+        event.register(AmmoStorageTooltip.class, ClientAmmoStorageTooltip::new);
         event.register(AttachmentItemTooltip.class, ClientAttachmentItemTooltip::new);
         event.register(BlockItemTooltip.class, ClientBlockItemTooltip::new);
     }
@@ -99,11 +109,19 @@ public class ClientSetupEvent {
                 HeatBarOverlay.render(graphics, delta.getRealtimeDeltaTicks()));
         event.registerAboveAll(id("kill_amount"), (graphics, delta) ->
                 KillAmountOverlay.render(graphics, delta.getRealtimeDeltaTicks()));
+        // 1.2.0：展示柜开锁/上锁提示
+        event.registerAboveAll(id("display_case_lock_hint"), DisplayCaseLockHint::render);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, id("interact_key_text"), (graphics, delta) ->
                 InteractKeyTextOverlay.render(graphics, delta.getRealtimeDeltaTicks()));
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, id("crosshair_hit"), (graphics, delta) ->
                 com.tacz.guns.client.event.RenderCrosshairEvent.onRenderOverlay(
                         graphics, net.minecraft.client.Minecraft.getInstance().getWindow()));
+    }
+
+    @SubscribeEvent
+    public static void onRegisterBlockTintSources(RegisterColorHandlersEvent.BlockTintSources event) {
+        // 1.2.0：挂板按方块实体颜色染色（缺此注册则挂板染色永远不生效）
+        GunPegboardColors.register(event);
     }
 
     @SubscribeEvent
@@ -125,9 +143,12 @@ public class ClientSetupEvent {
     public static void onClientResourceReload(AddClientReloadListenersEvent event) {
         PlayerAnimatorCompat.init();
         PlayerAnimatorCompat.registerReloadListener(event::addListener);
-        // 内置 TacZ Mesh Loader：poly_mesh 解析缓存随资源重载失效（材质/F3+T 后重新解析）。
-        com.tacz.guns.compat.meshloader.TaczMeshyIntegration.registerReloadListener(event::addListener);
+        // 内置 TacZ Mesh Loader：资源重载即失效 geo 解析缓存。
+        TaczMeshyIntegration.registerReloadListener(event::addListener);
         ClientAssetsManager.INSTANCE.reloadAndRegister(event);
+        // LR display apply() resolves TaCZ assets synchronously. Register them in the same
+        // event only after their prerequisites exist, then add explicit dependency edges.
+        me.xjqsh.lrtactical.client.init.ModEntitiesRender.onAddClientReloadListeners(event);
     }
 
     @SubscribeEvent

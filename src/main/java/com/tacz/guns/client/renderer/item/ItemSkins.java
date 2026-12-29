@@ -3,7 +3,7 @@ package com.tacz.guns.client.renderer.item;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.tacz.guns.api.item.IGun;
-import com.tacz.guns.compat.meshloader.render.ShaderMesh;
+import cn.sh1rocu.tacz.compat.meshloader.render.ShaderMesh;
 import dev.engine_room.flywheel.api.asset.RenderAssets;
 import dev.engine_room.flywheel.api.skin.SkinAsset;
 import dev.engine_room.flywheel.backend.item.RigidPartMesh;
@@ -185,7 +185,7 @@ public final class ItemSkins {
             }
             if (lease == null) return null;
             var selected = lease.gpu();
-            var observer = com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.observer;
+            var observer = cn.sh1rocu.tacz.compat.meshloader.render.PolyMeshGpuRenderer.observer;
             if (selected instanceof ShaderMesh shader) {
                 if (uploaded && observer != null) observer.shaderUploaded(worldKey, use == Use.WORLD,
                         shader.buffer(), asset.vertexCount(), format.getVertexSize());

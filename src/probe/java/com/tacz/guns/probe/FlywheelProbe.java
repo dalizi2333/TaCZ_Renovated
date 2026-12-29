@@ -6,7 +6,7 @@ import com.tacz.guns.GunMod;
 import com.tacz.guns.client.renderer.item.ItemSkins;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
-import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer;
+import cn.sh1rocu.tacz.compat.meshloader.render.PolyMeshGpuRenderer;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;

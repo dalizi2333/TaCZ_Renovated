@@ -1,7 +1,6 @@
 package com.tacz.guns.client.event;
 
-import com.tacz.guns.client.render.scope.ScopePipRenderState;
-
+import com.tacz.guns.util.time.ClientGunTime;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import com.tacz.guns.api.DefaultAssets;
@@ -11,19 +10,23 @@ import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
 import com.tacz.guns.api.client.other.KeepingItemRenderer;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.event.common.GunFireEvent;
+import com.tacz.guns.api.event.common.GunFirePostEvent;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.attachment.AttachmentType;
 import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.api.item.nbt.AttachmentItemDataAccessor;
 import com.tacz.guns.api.modifier.ParameterizedCachePair;
 import com.tacz.guns.client.renderer.item.AnimateGeoItemRenderer;
+import com.tacz.guns.client.render.scope.ScopePipRenderState;
 import com.tacz.guns.client.resource.GunDisplayInstance;
+import com.tacz.guns.client.resource.pojo.display.gun.AdsFov;
 import com.tacz.guns.client.resource.index.ClientGunIndex;
 import com.tacz.guns.config.client.RenderConfig;
 import com.tacz.guns.resource.modifier.AttachmentCacheProperty;
 import com.tacz.guns.resource.modifier.custom.RecoilModifier;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.util.math.MathUtil;
+import com.tacz.guns.util.math.Easing;
 import com.tacz.guns.util.math.SecondOrderDynamics;
 import com.tacz.guns.client.renderer.item.BuiltinItemRendererRegistry;
 import net.minecraft.client.Minecraft;
@@ -83,6 +86,8 @@ public class CameraSetupEvent {
     }
 
     public static void applyScopeMagnification(ViewportEvent.ComputeFov event) {
+        // 26.1.2 的 NeoForge ComputeFov 仍保留 usedConfiguredFov()：
+        // 世界相机 calculateFov() 传入 true，手部/HUD calculateHudFov() 传入 false。
         if (!event.usedConfiguredFov()) {
             return; // 只修改世界渲染的 fov，因此如果是手部渲染 fov 事件，则返回
         }
@@ -94,42 +99,32 @@ public class CameraSetupEvent {
                 event.setFOV(fov);
                 return;
             }
-            float zoom = iGun.getAimingZoom(stack);
-            // Gate on the same interpolated progress the fallback below uses (frame partial-tick),
-            // so a boundary frame cannot "fall through" with a non-1x aim value. A fixed 0/1 tick
-            // value is one frame out of phase at one side of the transition and still caused the
-            // exit POV jump.
+            // 【镜内画中画】开着 PIP 时，倍镜的放大由镜内那一遍负责，
+            // 世界 FOV 必须原样不动 —— 否则镜外也跟着被拉近，两处放大叠在一起。
+            //
+            // 判据刻意【不看开镜进度】：抬镜途中若判据翻转，世界 FOV 会毫无理由地跳一下。
+            //
+            // 每帧重新问一次、不缓存：PIP 若在运行期出错自我停用，
+            // 下一帧整屏变焦就自动接管，不会留下「既没 PIP 也没放大」的死角。
             if (ScopePipRenderState.suppressesWorldFovZoom((float) event.getPartialTick())) {
-                // Step 3 (real PIP): the lens owns the scope zoom, but part of it may be assigned to
-                // the world by ScopePipWorldZoomShare. Apply exactly that share using the same
-                // progress formula as the non-PIP fallback below, and keep WORLD_FOV_DYNAMICS tracking
-                // it (sprint's moving base FOV must not snap on exit). With the default share=0 this
-                // reduces to "keep the live base FOV" — the previous suppression behavior.
-                float aimingProgress;
-                if (livingEntity instanceof LocalPlayer localPlayer) {
-                    IClientPlayerGunOperator gunOperator = IClientPlayerGunOperator.fromLocalPlayer(localPlayer);
-                    aimingProgress = gunOperator.getClientAimingProgress((float) event.getPartialTick());
+                float aimingProgressPip;
+                if (livingEntity instanceof LocalPlayer localPlayerPip) {
+                    aimingProgressPip = IClientPlayerGunOperator.fromLocalPlayer(localPlayerPip).getClientAimingProgress((float) event.getPartialTick());
                 } else {
-                    IGunOperator gunOperator = IGunOperator.fromLivingEntity(livingEntity);
-                    aimingProgress = gunOperator.getSynAimingProgress();
+                    aimingProgressPip = IGunOperator.fromLivingEntity(livingEntity).getSynAimingProgress();
                 }
-                float worldZoom = ScopePipRenderState.worldZoomAtProgress(aimingProgress);
-                float baseFov = (float) event.getFOV();
-                float fov = WORLD_FOV_DYNAMICS.update((float) MathUtil.magnificationToFov(worldZoom, baseFov));
+                float worldZoom = ScopePipRenderState.worldZoomAtProgress(aimingProgressPip);
+                float fov = WORLD_FOV_DYNAMICS.update(worldZoom > 1.0f
+                        ? (float) MathUtil.magnificationToFov(worldZoom, event.getFOV())
+                        : (float) event.getFOV());
                 event.setFOV(fov);
                 return;
             }
-            if (livingEntity instanceof LocalPlayer localPlayer) {
-                IClientPlayerGunOperator gunOperator = IClientPlayerGunOperator.fromLocalPlayer(localPlayer);
-                float aimingProgress = gunOperator.getClientAimingProgress((float) event.getPartialTick());
-                float fov = WORLD_FOV_DYNAMICS.update((float) MathUtil.magnificationToFov(1 + (zoom - 1) * aimingProgress, event.getFOV()));
-                event.setFOV(fov);
-            } else {
-                IGunOperator gunOperator = IGunOperator.fromLivingEntity(livingEntity);
-                float aimingProgress = gunOperator.getSynAimingProgress();
-                float fov = WORLD_FOV_DYNAMICS.update((float) MathUtil.magnificationToFov(1 + (zoom - 1) * aimingProgress, event.getFOV()));
-                event.setFOV(fov);
-            }
+            float zoom = iGun.getAimingZoom(stack);
+            AdsFov.Channel curve = TimelessAPI.getGunDisplay(stack).map(GunDisplayInstance::getAdsFov).map(AdsFov::getWorld).orElse(null);
+            float progress = fovProgress(livingEntity, (float) event.getPartialTick(), curve);
+            float target = (float) MathUtil.magnificationToFov(1 + (zoom - 1) * progress, event.getFOV());
+            event.setFOV(applyFovCurve(WORLD_FOV_DYNAMICS, target, curve));
         }
     }
 
@@ -151,34 +146,42 @@ public class CameraSetupEvent {
             }
             CompoundTag scopeTag = iGun.getAttachmentTag(stack, AttachmentType.SCOPE);
             int zoomNumber = AttachmentItemDataAccessor.getZoomNumberFromTag(scopeTag);
-            // 尝试使用配件fov修改，若无则尝试使用枪械本身fov修改，否则维持不变
-            float modifiedFov = TimelessAPI.getClientAttachmentIndex(scopeItemId)
-                    .map(index -> {
-                        float[] viewsFov = index.getViewsFov();
-                        return viewsFov[zoomNumber % viewsFov.length];
-                    })
-                    .orElse(
-                            TimelessAPI.getGunDisplay(stack)
-                                    .map(GunDisplayInstance::getZoomModelFov)
-                                    .orElse((float) event.getFOV())
-                    );
-            if (livingEntity instanceof LocalPlayer localPlayer) {
-                IClientPlayerGunOperator gunOperator = IClientPlayerGunOperator.fromLocalPlayer(localPlayer);
-                float aimingProgress = gunOperator.getClientAimingProgress((float) event.getPartialTick());
-                float fov = ITEM_MODEL_FOV_DYNAMICS.update(Mth.lerp(aimingProgress, (float) event.getFOV(), modifiedFov));
-                event.setFOV(fov);
-            } else {
-                IGunOperator gunOperator = IGunOperator.fromLivingEntity(livingEntity);
-                float aimingProgress = gunOperator.getSynAimingProgress();
-                float fov = ITEM_MODEL_FOV_DYNAMICS.update(Mth.lerp(aimingProgress, (float) event.getFOV(), modifiedFov));
-                event.setFOV(fov);
-            }
+            var display = TimelessAPI.getGunDisplay(stack);
+            float base = display.map(GunDisplayInstance::getModelFov).orElse((float) event.getFOV());
+            Identifier resolved = scopeItemId;
+            var fovs = TimelessAPI.getClientAttachmentVariantIndex(resolved, scopeTag).map(index -> index.getViewsFov())
+                    .or(() -> TimelessAPI.getClientAttachmentIndex(resolved).map(index -> index.getViewsFov()));
+            float modified = fovs.map(fov -> fov[Math.floorMod(zoomNumber, fov.length)])
+                    .orElseGet(() -> display.map(GunDisplayInstance::getZoomModelFov).orElse(base));
+            AdsFov.Channel curve = display.map(GunDisplayInstance::getAdsFov).map(AdsFov::getModel).orElse(null);
+            float progress = fovProgress(livingEntity, (float) event.getPartialTick(), curve);
+            event.setFOV(applyFovCurve(ITEM_MODEL_FOV_DYNAMICS, Mth.lerp(progress, base, modified), curve));
         }
     }
 
+    private static float fovProgress(LivingEntity entity, float partialTick, AdsFov.Channel curve) {
+        float progress = entity instanceof LocalPlayer player
+                ? IClientPlayerGunOperator.fromLocalPlayer(player).getClientAimingProgress(partialTick)
+                : IGunOperator.fromLivingEntity(entity).getSynAimingProgress();
+        return curve == null ? (float) Easing.easeInExpo(progress) : curve.evaluate(progress);
+    }
+
+    private static float applyFovCurve(SecondOrderDynamics smoother, float target, AdsFov.Channel curve) {
+        // Even in direct mode advance the smoother so switching guns doesn't restore a stale FOV.
+        float smoothed = smoother.update(target);
+        return curve == null || curve.isSmooth() ? smoothed : target;
+    }
+
+    // Kept callable for integrations. Our own listener only runs after all pre callbacks voted.
     public static void initialCameraRecoil(GunFireEvent event) {
-        if (event.getLogicalSide().isClient()) {
-            LivingEntity shooter = event.getShooter();
+        if (!event.isCanceled() && event.getLogicalSide().isClient()) initialCameraRecoil(event.getShooter());
+    }
+
+    public static void initialCameraRecoilPost(GunFirePostEvent event) {
+        if (event.getLogicalSide().isClient()) initialCameraRecoil(event.getShooter());
+    }
+
+    private static void initialCameraRecoil(LivingEntity shooter) {
             LocalPlayer player = Minecraft.getInstance().player;
             if (!shooter.equals(player)) {
                 return;
@@ -211,10 +214,9 @@ public class CameraSetupEvent {
             }
             pitchSplineFunction = gunData.getRecoil().genPitchSplineFunction((float) attachmentRecoilModifier.left().eval(aimingRecoilModifier));
             yawSplineFunction = gunData.getRecoil().genYawSplineFunction((float) attachmentRecoilModifier.right().eval(aimingRecoilModifier));
-            shootTimeStamp = System.currentTimeMillis();
+            shootTimeStamp = ClientGunTime.nowMillis();
             xRotO = 0;
             yRotO = 0;
-        }
     }
 
     public static void applyCameraRecoil(ViewportEvent.ComputeCameraAngles event) {
@@ -222,7 +224,7 @@ public class CameraSetupEvent {
         if (player == null) {
             return;
         }
-        long timeTotal = System.currentTimeMillis() - shootTimeStamp;
+        long timeTotal = ClientGunTime.nowMillis() - shootTimeStamp;
         if (pitchSplineFunction != null && pitchSplineFunction.isValidPoint(timeTotal)) {
             double value = pitchSplineFunction.value(timeTotal);
             player.setXRot(player.getXRot() - (float) (value - xRotO));
@@ -233,6 +235,14 @@ public class CameraSetupEvent {
             player.setYRot(player.getYRot() - (float) (value - yRotO));
             yRotO = value;
         }
+    }
+
+    public static void resetTimestamp() {
+        shootTimeStamp = -1;
+        pitchSplineFunction = null;
+        yawSplineFunction = null;
+        xRotO = 0;
+        yRotO = 0;
     }
 
     public static void onComputeMovementFov(ComputeFovModifierEvent event) {

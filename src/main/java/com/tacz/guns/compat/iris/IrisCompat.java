@@ -64,7 +64,7 @@ public final class IrisCompat {
 
     /**
      * 查询 Iris 是否正在渲染阴影遍。mesh GPU 的世界表消费点与提交侧都靠它拒收阴影遍
-     * （{@link com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer} 的
+     * （{@link cn.sh1rocu.tacz.compat.meshloader.render.PolyMeshGpuRenderer} 的
      * {@code shouldSubmitGpuWorld} / {@code renderAtWorldFlush}，以及
      * {@code PolyRenderPolicy} 的 {@code POLY_IN_SHADOW} 开关）。
      */
@@ -316,5 +316,42 @@ public final class IrisCompat {
     /** Feature rendering owns batch flushes in 26.1.2. */
     public static boolean endBatch(SubmitNodeCollector collector) {
         return false;
+    }
+
+    /** 26.2 port helper kept for shared callers: sulkan's mask path is unsafe under shader packs. */
+    public static boolean hasActiveIrisPack() {
+        if (isUsingRenderPack()) {
+            return true;
+        }
+        return net.neoforged.fml.ModList.get().isLoaded("sulkan");
+    }
+
+    public static void assignEntityPipeline(RenderPipeline pipeline, boolean hand, boolean emissive) {
+        tryAssignPipeline(pipeline, hand ? "HAND" : emissive ? "EMISSIVE_ENTITIES" : "ENTITIES");
+    }
+
+    public static void assignEmissivePipeline(RenderPipeline pipeline) {
+        tryAssignPipeline(pipeline, "EMISSIVE_ENTITIES");
+    }
+
+    public static void assignRackOutlinePipeline(RenderPipeline pipeline) {
+        tryAssignPipeline(pipeline, "LINES");
+    }
+
+    private static void tryAssignPipeline(RenderPipeline pipeline, String program) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("iris")) {
+            return;
+        }
+        try {
+            if (!assignPipelineToIris(pipeline, program, pipeline.getLocation() + " -> " + program)) {
+                com.tacz.guns.GunMod.LOGGER.warn("Iris cannot assign {} to {}", pipeline.getLocation(), program);
+            }
+        } catch (RuntimeException e) {
+            com.tacz.guns.GunMod.LOGGER.warn("Cannot assign {} to Iris {}", pipeline.getLocation(), program, e);
+        }
+    }
+
+    public static boolean shouldDisableScopeMaskUnderShaderPack() {
+        return ModList.get().isLoaded("sulkan");
     }
 }

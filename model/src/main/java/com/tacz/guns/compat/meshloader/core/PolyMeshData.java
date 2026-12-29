@@ -24,13 +24,13 @@ public class PolyMeshData {
     /** 翻转了奇数个轴 = 镜像 ⇒ 绕序与法线的一致性需要开关介入（见下面三个配置项）。 */
     private static final boolean MIRROR = (NORMAL_SX * NORMAL_SY * NORMAL_SZ) < 0f;
 
-    final float[] bakedX, bakedY, bakedZ;
-    final float[] bakedNX, bakedNY, bakedNZ;
-    final float[] bakedU, bakedV;
-    final int vertexCount;
+    protected final float[] bakedX, bakedY, bakedZ;
+    protected final float[] bakedNX, bakedNY, bakedNZ;
+    protected final float[] bakedU, bakedV;
+    protected final int vertexCount;
 
     /** Adopt eight already baked columns from a host without retaining a second vertex representation. */
-    PolyMeshData(float[][] columns) {
+    protected PolyMeshData(float[][] columns) {
         if (columns.length != 8) throw new IllegalArgumentException("Expected XYZ, normal XYZ and UV");
         vertexCount = columns[0].length;
         for (float[] column : columns)

@@ -3,6 +3,99 @@
 版本号格式：`1.1.8+neoforge.26.1.2.<标签>`。`+` 之后是 SemVer build metadata，
 因此枪包的 `tacz >= 1.1.8` 依赖检查照常通过（**禁止**改用 `-`，那是 pre-release，会静默不满足 `>=1.1.8`）。
 
+## 1.2.0+neoforge.26.1.2.R1-hotfix — 2026-12-27
+- **展示柜**：上锁/解锁手势对齐官方 1.2.0-hotfix2，改为潜行 + 主手空手（`GunDisplayCaseBlock` / `DisplayRackInteractions`），主手持物或副手交互保持原版行为；补齐首轮 `R1-hotfix` 遗漏的官方 Java 修复并撤回旧 Release/tag 同版本重发。
+
+- **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。
+- **射击调度**：同步 PR #91 的低帧率连射修复（`RenderFrameEvent.Pre` 轮询单发待执行任务并加防重入保护，保留本线 `CompletableFuture`/`ScheduledFuture` 实现，附 `ClientActionTasksTest`）。
+- **弹药检查事务泄漏**：修复 `AmmoSourceRegistry.hasAmmo` 内联 `Transaction.openRoot()` 从不关闭也不回滚的问题——旧写法每次检查散弹都会实扣 1 发，并把未关闭的根事务永久留在当前线程栈上，导致随后 TACZ 自身或 Powah 等 mod 在该线程调 `openRoot()` 抛 `IllegalStateException`（Server / Render 线程均受影响）。该 bug 12-20 随 PR #81 进入 26.1.2；26.2 已于 12-21 用 `2c9f9774` 修复并撤回 26.2 R1，但热修漏回合到 26.1.2（导致 26.1.2 的 R1 与 R1-hotfix 两个 tag 均带此问题）。本次**原样对齐 `2c9f9774`**，使 `AmmoSourceRegistry.java` 与 `origin/26.2` 逐字节一致，附 6 用例 `AmmoSourceRegistryTest`（真实 NeoForge `26.1.2.97` `unitTest` 下原版 6 用例全失败、对齐后全通过，`clean test build check` 全部通过；本机构建使用本地 Gradle `9.9.4` 与临时镜像 init 脚本；本机游戏内与 Powah 同包未实测；证据见 `docs/records/AMMO_CHECK_TX_LEAK_FIX_2612_20261228.md`）。
+- **默认枪包**：补齐官方 1.2.0-hotfix2 中本线缺少的 FMP13 热成像瞄具、PSG 枪托（现为 HM50B 原厂枪托）与手枪中增高架；配件排序、标签与西班牙语文本同步官方。
+
+## 1.2.0+neoforge.26.1.2.R1 — 2026-12-25 / 2026-12-26 重发（tag `26.1.2的mod文件_1.2.0_R1`）
+
+> **2026-12-26 R1 重发布**：同日旧 1.2.0 R1 / R2 Release 与 tag 由维护者下架后统一以 R1 重新发布。
+> 本版累计包含原 1.2.0 R1 基线、原 R2 的 **LRTactical 全量模块** 与 **2026-12-25 渲染修复**，
+> 以及 12-25/26 的热修（射击链路、无 PIP 开镜 FOV、目镜边缘绘制优先级、枪口火光辐射与
+> 配置界面/语言键补齐、枪口面光源默认值与缺失资源标签等）。版本核心仍为 `1.2.0`。
+
+### 2026-12-25/26 热修（并入 R1）
+
+- **枪械射击链路修复**：修复 26.1.2 线枪械无法射出子弹、无曳光弹、不造成伤害、不扣除弹药的问题；
+  补齐 `LivingEntityDrawGun` / `LivingEntityMixin` / `ClientSetupEvent` / `FirstPersonRenderGunEvent` 等发射与客户端接线。
+- **瞄准镜开镜 FOV**：`CameraSetupEvent` 修正未开启 PIP 时开镜 FOV 不发生变化、实际没有放大倍率的问题。
+- **目镜边缘绘制优先级**：`ScopeRenderTypes` / `GunCrosshair` / `RingBand` 调整深度与绘制顺序，使目镜边缘不再压过镜内准星等绘制特效。
+- **枪口火光辐射与火控/热成像**：补齐动态面光源与配置接线；修复火控/热成像镜内 `%rangefinder%` 未解析；
+  枪口面光源开关（`MuzzleSurfaceLight` / `LegacyMuzzleLight` / `ExplosionSurfaceLight`）默认开启。
+- **游戏内配置项与语言键**：恢复渲染、枪声与警告相关缺失的 Cloth Config 条目；补齐三语（`en_us` / `zh_cn` / `zh_tw`）缺失配置键与游戏内文本。
+- **缺失资源与统计修正**：补齐原版附魔/物品标签、蘑菇标签、`tacz:gun_pack_injection` 战利品表、`gui.json` 图集与 Punchy Mixin 注册；
+  修正 `lrtactical:advancement/recipes/smith_table.json` 的 `recipes` 键为 `recipe`。
+
+### LRTactical 全量模块（原 R2 合并）
+
+- 从 26.3 线同步 LR 全量：LR Java 109 → **144 类**，新增 `flash_shield` 闪光盾
+  （`FlashShieldItem` / `FlashShieldItemRenderer` / `LivingEntityFlashShieldMixin`）、
+  `Backstab` 附魔、`BurnedEffect` / `EffectCureProtection`、屏震 `ScreenShake`、
+  自定义音效包 `ServerMessageCustomSound`、LR 第三人称 PAL 动画（`LrPalAnimations` /
+  `LrPalRotationAdjustment`）、切换使用模式 `ConsumableToggleUse` + `MinecraftToggleUseMixin`、
+  盾牌/反馈网络包等。
+- 导入原作资源根 `src/lrtactical_assets/resources/`（273 个记录文件）与主资源
+  `assets/lrtactical`、`data/lrtactical`（34 文件），`build.gradle` 的
+  `sourceSets.main.resources` 增加该资源根，`processResources` 把
+  `LICENSES/LRTactical-Assets.NOTICE.md` 与 `LRTACTICAL_ASSETS.tsv` 打进
+  `META-INF/licenses`；`mods.toml` 描述改为完整内置 LR 模块与 ARR 声明。
+- LR 同步协议升为 **`lr2`**（`LrNetworkHandler.VERSION`）：新增反馈/动画/屏震/自定义音效包
+  并改动投掷物生成数据粒子格式，混合 `lr1`/`lr2` 端不能互解。
+- tacz 侧接线：`ClientSetupEvent` 注册 LR 客户端重载监听；`PlayerAnimatorCompat` 初始化
+  `LrThirdPersonAnimation`；`CreativePackFilters` 识别 `lrtactical` 命名空间与
+  `ICustomItem`；`InteractKeyTextOverlay` 接 `LrInteractKey.mainHandHoldsMelee`；补
+  `com.tacz.guns.util.BufMapCodec`。
+- **移除 9 个内置 LR 测试物品**（`test_medkit` / `test_knife` / `test_c4` / `test_flashbang` /
+  `test_gas_grenade` / `test_grenade` / `test_smoke_grenade` / `test_splash_grenade` /
+  `test_sticky_grenade` 的 index 与 recipe，共 18 个 `test_*.json`）。旧世界里的这些物品
+  不会自动转换，升级前请备份并替换。
+
+### 12-25 渲染修复（与 26.4 `1ec01a65` / 1.21.11 `4a0d50e4` 同源，原 R2 合并）
+
+- **剪枝植物表面受光随机偏移**：`SurfaceProjection.project(...)` 增加模型面投影，
+  剪枝植物按 `BlockState#getOffset(pos)` 的模型随机偏移对齐受光副本；`SurfaceLights`
+  增加模型受光批次（`ModelDraw`，`QuadInstance.putBakedQuad` + `bias` 抬离）。
+- **受光层背面剔除**：`FlashMaterials` 新增 `Layer.SURFACE_MODEL` 与 `surfaceModel(...)`，
+  对 `SURFACE_MODEL` 启用 `.withCull(true)` 且不写 `NO_OVERLAY`。
+- **热成像光影深度补偿开关生效并默认开启**：
+  `RenderConfig.SCOPE_THERMAL_EXPERIMENTAL_DEPTH_COMPENSATION` 默认 `false → true`，
+  `ScopeThermalCapture.beginFrame` 的 `shaderPack` 门加入
+  `RenderConfig.SCOPE_THERMAL_EXPERIMENTAL_DEPTH_COMPENSATION.get()`；关闭后回退
+  `NATIVE` 深度。三语 lang 补该配置键及 `.desc`；`scripts/verify_lr_assets.py` 换 26.3 的双资源根版本。
+
+### 26.1.2 专属 API 适配（LR 全量落地时踩到的 26.1.2 差异）
+
+- `minecraft.gui.screen()` → 字段 `minecraft.screen`（`LrPalRotationAdjustment`、`ConsumableToggleUse`）；
+- `KeyMapping` 在 26.1.2 没有 `matches(InputConstants.Key)` 重载：`ConsumableToggleUse` 改
+  `matches(KeyEvent)` / `matchesMouse(MouseButtonEvent)`，`MeleeAttackKeys` 改
+  `key.equals(mapping.getKey())`；
+- `EffectCloudGrenadeEntity` 保留 26.1.2 旧拼写 `isInstantenous()` / `applyInstantenousEffect(...)`；
+- `LivingEntity#blockUsingItem` 在 26.1.2 为 **2 参** `(ServerLevel, LivingEntity)`，
+  `LivingEntityFlashShieldMixin` 按 26.1.2 字节码改 `@Shadow` 与调用；
+- 与 26.2 共通的差异：`PoseStack.rotate` → `mulPose`、`InputConstants.isKeyDown(window, key)`、
+  `Type.KEYSYM`、`Player.drop` 两参 / `Player.swing` 单参、`JumpSwayUtil.resetTimestamps()`、
+  `ClientPacketHandlers.refreshCreativeTabContents()`、`SafeAdjustmentModifier` 类与构造 `public`。
+
+### 1.2.0 基线内容（原 R1）
+
+全量移植姊妹项目 `26.1.2` 线 1.2.0 的行为，并补齐源码级等价审计发现的遗漏：
+Bedrock 动画 `particle_effects` 与动画状态机 exiting epoch、Lua 脚本 API 守卫、
+`SoundData` 随机音量/音高与 vanilla `SoundEvent` 回退、工作台配方组件与结果序列化、
+空手筛选提示与配方选择、内建 OEM 配件元数据/排序/提示、快捷卸弹 Mixin 接线、
+多方块结构旋转、PAL 兼容 API、弹壳显示覆盖、弹孔/燃烧命中包与表面粒子路由、
+第一人称弹道旋转冻结，以及标靶/雕像主人档案的原生 `ResolvableProfile` 持久化、
+旧 `owner_name`/`Owner` 标签迁移、异步身份解析与渲染插值。
+
+验证：原 R2 的 LR 全量与 12-25 渲染修复由 GitHub Actions 在 `arena/2612-lr-full` 头 `13402b2c` 完成
+`consistency` / `compile-check` / `build`（含 NeoForge JUnit `:test`）全绿；本次 R1 重发的源码由新 tag 的
+GitHub Actions 重新执行 `compile-check` / `build` / `release`（`verify_release.py --artifact` L0 门禁）并产出 jar。
+**本轮未重跑游戏内实机测试**；2026-12-20 的客户端冒烟只证明 TaCZ 核心路径，不自动覆盖可选 Mod 矩阵、光影/热成像或完整专服流程。
+本线独有的移植坑见 [`docs/records/PITFALLS_26_1_2_20261225.md`](docs/records/PITFALLS_26_1_2_20261225.md)。
+有意保留 Renovated 的 Glock 17 draw 音效清理与 XMAG 空仓换弹保护。
 ## 1.1.8+neoforge.26.1.2.R3-hotfix4 — 未发布
 
 > 跟进本仓库 `1.21.11` 分支 [PR #64](https://github.com/q14433686-arch/TaCZ_Renovated/pull/64)、

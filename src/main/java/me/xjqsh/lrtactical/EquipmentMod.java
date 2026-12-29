@@ -22,21 +22,21 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * LRTactical（LesRaisins Tactical Equipements）内置层 —— NeoForge 26.1.2（WP-LR2）。
+ * LRTactical（LesRaisins Tactical Equipements）内置层 —— NeoForge 26.2。
  *
  * <h2>移植来源与授权</h2>
  * <ul>
  *   <li>原作：{@code LesRaisins-Studios/LesRaisins-Tactical-Equipements}
  *       —— Programmer {@code xjqsh}，Artist {@code LeComte}，代码 GPL-3.0；</li>
- *   <li>语义权威：refab（TaCZ_Refabricated_Unofficial）{@code 26.1.2} 分支的
- *       {@code me.xjqsh.lrtactical} 移植（Fabric）；本包按 WP-LR2 工单改写为
- *       NeoForge 习语。</li>
+ *   <li>NeoForge 稳定基线：TaCZ: Renovated 26.1.2 R1 的 WP-LR2 实现；</li>
+ *   <li>26.2 游戏语义：refab（TaCZ_Refabricated_Unofficial）{@code 26.2(main)}；
+ *       Fabric API 表面不进入本实现。</li>
  * </ul>
  *
- * <h2>【重要】本移植不包含原作美术资源</h2>
- * 原作声明 {@code Art Assets: All Rights Reserved}——只移植代码（GPL-3.0 允许），
- * 不打包贴图/模型/音效。内容完全数据驱动：代码注册四个基础物品，具体道具来自
- * 内容包的 {@code data/<ns>/index/*}。flash_shield 未移植（与 refab 同边界）。
+ * <h2>原作资源和许可边界</h2>
+ * 本候选含原作资源及闪光盾源码。原作美术仍为 {@code All Rights Reserved}，
+ * 不因随 GPL 代码分发而重新授权；非正式非商业意见、作者异议与撤回机制见
+ * {@code LICENSES/LRTactical-Assets.NOTICE.md}。当前候选尚未完成游戏验收。
  *
  * <h2>接线方式（与 refab 的 Fabric 显式 init 链不同）</h2>
  * {@code GunMod} 构造器调用 {@link #register(IEventBus)}：DeferredRegister 挂
@@ -57,6 +57,7 @@ public final class EquipmentMod {
         ModEntities.ENTITY_TYPES.register(modEventBus);
         ModParticleTypes.PARTICLE_TYPES.register(modEventBus);
         ModEffects.EFFECTS.register(modEventBus);
+        me.xjqsh.lrtactical.init.ModSounds.SOUNDS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
 
         // --- 网络载荷（RegisterPayloadHandlersEvent，mod 总线） ---
@@ -94,7 +95,7 @@ public final class EquipmentMod {
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event) ->
                 event.getRelevantPlayers().forEach(LrNetworkHandler::syncToPlayer));
 
-        LOGGER.info("LRTactical built-in layer (WP-LR2, NeoForge 26.1.2) registered");
+        LOGGER.info("LRTactical built-in layer (NeoForge 26.3 candidate) registered");
     }
 
     public static Identifier id(String path) {

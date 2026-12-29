@@ -7,7 +7,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
- * LRTactical 网络层（NeoForge 26.1.2，WP-LR2）。
+ * LRTactical 网络层（NeoForge 26.2，前滚自 WP-LR2）。
  *
  * <h2>与 refab（Fabric 三段式）的对应</h2>
  * Fabric 的 registerPayloads / registerC2SPackets / registerS2CPackets 三段
@@ -21,8 +21,11 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * <p>发送复用 {@code com.tacz.guns.network.NetworkHandler#sendToClientPlayer}。
  */
 public final class LrNetworkHandler {
-    /** LR 载荷独立版本串；与 tacz 主 registrar 互不影响。 */
-    private static final String VERSION = "lr1";
+    /**
+     * Required LR payload version. lr2 adds feedback/animation packets and changes the
+     * throwable spawn-data particle format; mixed lr1/lr2 peers must not decode it.
+     */
+    private static final String VERSION = "lr2";
 
     private LrNetworkHandler() {
     }
@@ -34,6 +37,14 @@ public final class LrNetworkHandler {
                 ServerMessageSyncLrPack.CODEC, ServerMessageSyncLrPack::handle);
         registrar.playToClient(ServerMessageCustomCooldown.TYPE,
                 ServerMessageCustomCooldown.CODEC, ServerMessageCustomCooldown::handle);
+        registrar.playToClient(ServerMessageCustomSound.TYPE,
+                ServerMessageCustomSound.CODEC, ServerMessageCustomSound::handle);
+        registrar.playToClient(ServerMessageMeleeAnimation.TYPE,
+                ServerMessageMeleeAnimation.CODEC, ServerMessageMeleeAnimation::handle);
+        registrar.playToClient(ServerMessageScreenShake.TYPE,
+                ServerMessageScreenShake.CODEC, ServerMessageScreenShake::handle);
+        registrar.playToClient(ServerMessageShieldFeedback.TYPE,
+                ServerMessageShieldFeedback.CODEC, ServerMessageShieldFeedback::handle);
         registrar.playToServer(ClientMessagePrepareMeleeAttack.TYPE,
                 ClientMessagePrepareMeleeAttack.CODEC, ClientMessagePrepareMeleeAttack::handle);
     }

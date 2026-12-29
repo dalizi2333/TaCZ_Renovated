@@ -37,6 +37,11 @@ public class GunSmithTableIngredient {
         this.count = Math.max(1, count);
     }
 
+    @Nullable
+    public JsonElement getRawItem() {
+        return rawIngredient;
+    }
+
     public Ingredient getIngredientOrThrow() {
         return Objects.requireNonNull(getIngredient(), "Gun smith ingredient has not been resolved");
     }
@@ -69,14 +74,17 @@ public class GunSmithTableIngredient {
         } catch (RuntimeException | LinkageError exception) {
             if (!loggedFailure) {
                 loggedFailure = true;
-                // ERROR + 原文 + 规范化形态 + 完整异常：跨包合成排查的第一现场。
-                // （LinkageError 也要接 —— 自定义材料 serializer 缺失在某些环境以
-                // NoClassDefFoundError 形态抛出，只接 RuntimeException 会让它消失得无声无息。）
-                GunMod.LOGGER.error("Failed to resolve gun smith table ingredient {} "
+                // WARN + 原文 + 规范化形态 + 完整异常：跨包合成排查的第一现场。
+                // 材料格空白/配方点不动时，先在 latest.log 搜这一行。
+                GunMod.LOGGER.warn("Failed to resolve gun smith table ingredient {} "
                         + "(normalized form: {})", raw, RecipeCompat.normalizeLegacyIngredient(raw), exception);
             }
         }
         return ingredient;
+    }
+
+    public boolean isResolved() {
+        return this.getIngredient() != null;
     }
 
     public int getCount() {

@@ -1,5 +1,6 @@
 package com.tacz.guns.client.model.functional;
 
+import com.tacz.guns.util.time.ClientGunTime;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -28,6 +29,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 public class ShellRender implements IFunctionalSubmitter {
     // 抛壳队列
     private final ConcurrentLinkedDeque<Data> SHELL_QUEUE = new ConcurrentLinkedDeque<>();
+    private long shellEpoch = ClientGunTime.epoch();
     public static boolean isSelf = false;
 
     private final BedrockGunModel bedrockGunModel;
@@ -48,6 +50,7 @@ public class ShellRender implements IFunctionalSubmitter {
     }
 
     public void addShell(Vector3f randomVelocity) {
+        discardOldSession();
         if (SHELL_QUEUE.size() > 128) {
             SHELL_QUEUE.pollFirst();
         }
@@ -55,7 +58,7 @@ public class ShellRender implements IFunctionalSubmitter {
         double yRandom = Math.random() * randomVelocity.y();
         double zRandom = Math.random() * randomVelocity.z();
         Vector3f vector3f = new Vector3f((float) xRandom, (float) yRandom, (float) zRandom);
-        SHELL_QUEUE.offerLast(new Data(System.currentTimeMillis(), vector3f));
+        SHELL_QUEUE.offerLast(new Data(ClientGunTime.nowMillis(), vector3f));
     }
 
     private void renderShell(GunDisplayInstance display, GunData gunData, PoseStack poseStack, BedrockGunModel gunModel) {
@@ -64,15 +67,22 @@ public class ShellRender implements IFunctionalSubmitter {
             SHELL_QUEUE.clear();
             return;
         }
-        TimelessAPI.getClientAmmoIndex(gunData.getAmmoId()).ifPresent(ammoIndex -> {
-            BedrockAmmoModel model = ammoIndex.getShellModel();
-            if (model == null) {
+        BedrockAmmoModel resolvedModel;
+        Identifier resolvedLocation;
+        if (shellEjection.getModelLocation() != null && display.getShellModel() != null && display.getShellTextureLocation() != null) {
+            resolvedModel = display.getShellModel();
+            resolvedLocation = display.getShellTextureLocation();
+        } else {
+            var ammoIndex = TimelessAPI.getClientAmmoIndex(gunData.getAmmoId()).orElse(null);
+            if (ammoIndex == null || ammoIndex.getShellModel() == null || ammoIndex.getShellTextureLocation() == null) {
                 return;
             }
-            Identifier location = ammoIndex.getShellTextureLocation();
-            if (location == null) {
-                return;
-            }
+            resolvedModel = ammoIndex.getShellModel();
+            resolvedLocation = ammoIndex.getShellTextureLocation();
+        }
+        final BedrockAmmoModel model = resolvedModel;
+        final Identifier location = resolvedLocation;
+        if (true) {
             long lifeTime = (long) (shellEjection.getLivingTime() * 1000);
 
             // 检查有没有需要踢出去的队列
@@ -95,7 +105,7 @@ public class ShellRender implements IFunctionalSubmitter {
             gunModel.delegateRender((poseStack1, vertexConsumer1, transformType1, light, overlay) -> {
                 SHELL_QUEUE.forEach(data -> renderSingleShell(transformType1, light, overlay, data, initialVelocity, acceleration, angularVelocity, model, location));
             });
-        });
+        }
     }
 
     private void renderSingleShell(ItemDisplayContext transformType1, int light, int overlay, Data data, Vector3f initialVelocity, Vector3f acceleration, Vector3f angularVelocity, BedrockAmmoModel model, Identifier location) {
@@ -109,7 +119,7 @@ public class ShellRender implements IFunctionalSubmitter {
         poseStack2.last().pose().mul(data.pose);
 
         // 获取存留时间和各种参数
-        long remindTime = System.currentTimeMillis() - data.timeStamp;
+        long remindTime = ClientGunTime.nowMillis() - data.timeStamp;
         double time = remindTime / 1000.0;
         Vector3f randomOffset = data.randomOffset;
 
@@ -131,10 +141,19 @@ public class ShellRender implements IFunctionalSubmitter {
         model.render(poseStack2, transformType1, shellRenderType(transformType1, location), light, overlay);
     }
 
+    private void discardOldSession() {
+        long epoch = ClientGunTime.epoch();
+        if (shellEpoch != epoch) {
+            SHELL_QUEUE.clear();
+            shellEpoch = epoch;
+        }
+    }
+
     private void checkShellQueue(long lifeTime) {
+        discardOldSession();
         if (!SHELL_QUEUE.isEmpty()) {
             Data data = SHELL_QUEUE.peekFirst();
-            if ((System.currentTimeMillis() - data.timeStamp) > lifeTime) {
+            if ((ClientGunTime.nowMillis() - data.timeStamp) > lifeTime) {
                 SHELL_QUEUE.pollFirst();
                 checkShellQueue(lifeTime);
             }
@@ -160,12 +179,18 @@ public class ShellRender implements IFunctionalSubmitter {
         }
 
         ShellEjection shellEjection = display.getShellEjection();
-        var ammoIndex = TimelessAPI.getClientAmmoIndex(gunData.getAmmoId()).orElse(null);
-        if (ammoIndex == null || ammoIndex.getShellModel() == null || ammoIndex.getShellTextureLocation() == null) {
-            return;
+        // A display override is a pair: never combine the ammo's geometry with the gun's UVs.
+        BedrockAmmoModel model;
+        Identifier texture;
+        if (shellEjection.getModelLocation() != null && display.getShellModel() != null && display.getShellTextureLocation() != null) {
+            model = display.getShellModel();
+            texture = display.getShellTextureLocation();
+        } else {
+            var ammoIndex = TimelessAPI.getClientAmmoIndex(gunData.getAmmoId()).orElse(null);
+            if (ammoIndex == null || ammoIndex.getShellModel() == null || ammoIndex.getShellTextureLocation() == null) return;
+            model = ammoIndex.getShellModel();
+            texture = ammoIndex.getShellTextureLocation();
         }
-        BedrockAmmoModel model = ammoIndex.getShellModel();
-        Identifier texture = ammoIndex.getShellTextureLocation();
         long lifeTime = (long) (shellEjection.getLivingTime() * 1000);
         checkShellQueue(lifeTime);
 
@@ -181,7 +206,7 @@ public class ShellRender implements IFunctionalSubmitter {
                 data.normal = new Matrix3f(origin.last().normal());
                 data.pose = new Matrix4f(origin.last().pose());
             }
-            long ageMs = System.currentTimeMillis() - data.timeStamp;
+            long ageMs = ClientGunTime.nowMillis() - data.timeStamp;
             double time = ageMs / 1000.0;
             Vector3f randomOffset = data.randomOffset;
 

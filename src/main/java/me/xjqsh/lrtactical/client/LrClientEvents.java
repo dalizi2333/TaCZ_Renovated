@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -27,7 +26,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
  * <p>modid 必须是 {@code tacz}（LR 内置在 tacz 容器内）；注解扫描不分包名，
  * 与 tacz 自己的 ModEntitiesRender / ClientGameEvents 同形态——
  * IModBusEvent（注册类）与 game 总线事件（tick/输入/渲染帧）均经此投递
- * （records/WP05：MDK 26.1.2 语义）。
+ * （该投递语义已对 NeoForge 26.2 sources 重验）。
  *
  * <p>tick 与渲染帧的双通道驱动照抄 refab / tacz ClientGameEvents：
  * START/END 各推一次状态机（幂等 trigger 降输入延迟），第三人称动画走渲染帧。
@@ -45,6 +44,21 @@ public final class LrClientEvents {
     }
 
     @SubscribeEvent
+    public static void onRegisterClientExtensions(
+            net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(
+                    net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.InteractionHand hand,
+                    net.minecraft.world.item.ItemStack stack) {
+                return hand == net.minecraft.world.InteractionHand.MAIN_HAND
+                        ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD
+                        : net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
+            }
+        }, me.xjqsh.lrtactical.init.ModItems.FLASH_SHIELD.get());
+    }
+
+    @SubscribeEvent
     public static void onRegisterParticles(RegisterParticleProvidersEvent event) {
         ModEntitiesRender.onRegisterParticles(event);
     }
@@ -57,11 +71,6 @@ public final class LrClientEvents {
     @SubscribeEvent
     public static void onRegisterConditionalProperties(RegisterConditionalItemModelPropertyEvent event) {
         ModEntitiesRender.onRegisterConditionalProperties(event);
-    }
-
-    @SubscribeEvent
-    public static void onAddClientReloadListeners(AddClientReloadListenersEvent event) {
-        ModEntitiesRender.onAddClientReloadListeners(event);
     }
 
     @SubscribeEvent
@@ -97,12 +106,12 @@ public final class LrClientEvents {
         Minecraft mc = Minecraft.getInstance();
         LrTickAnimationEvent.tickAnimation(mc);
         DeafenState.tick(mc);
-        // 客户端玩家换代检测（小退/重进清客户端冷却表，见 ModCapabilities 注释）
-        ModCapabilities.onClientPlayerTick(mc.player);
-        // 长按右键的「幽灵使用」门禁 + 分叉兜底（必须挂在 tick 末尾，
-        // 才能在「使用结束」同一次 tick 内采到下降沿 —— 见各自类注释的时序论证）。
+        me.xjqsh.lrtactical.client.camera.ScreenShake.onClientTick(mc);
         UsePressGate.onClientTick(mc);
         StuckUseRecovery.onClientTick(mc);
+        // 客户端玩家换代检测（小退/重进清客户端冷却表，见 ModCapabilities 注释）
+        ModCapabilities.onClientPlayerTick(mc.player);
+        MeleeAttackKeys.onClientTick(mc);
     }
 
     /** D-12 备注：tickAnimation 双重载，此处经显式类型形参消歧。 */
@@ -112,7 +121,30 @@ public final class LrClientEvents {
     }
 
     @SubscribeEvent
+    public static void onMouseButtonPre(InputEvent.MouseButton.Pre event) {
+        // Record release even when toggle cancellation consumes the mouse press.
+        MeleeAttackKeys.onMouseButtonPre(event);
+        me.xjqsh.lrtactical.client.input.ConsumableToggleUse.onMousePress(event);
+    }
+
+    @SubscribeEvent
     public static void onMouseButton(InputEvent.MouseButton.Post event) {
         MeleeAttackKeys.onMousePress(event);
+    }
+
+    @SubscribeEvent
+    public static void onKeyboard(InputEvent.Key event) {
+        me.xjqsh.lrtactical.client.input.ConsumableToggleUse.onKeyPress(event);
+        MeleeAttackKeys.onKeyboard(event);
+    }
+
+    @SubscribeEvent
+    public static void onClickInput(InputEvent.InteractionKeyMappingTriggered event) {
+        me.xjqsh.lrtactical.client.input.LrClickBlocker.onClickInput(event);
+    }
+
+    @SubscribeEvent
+    public static void onCameraAngles(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        me.xjqsh.lrtactical.client.camera.ScreenShake.onComputeCameraAngles(event);
     }
 }

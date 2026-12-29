@@ -18,11 +18,10 @@ import net.minecraft.world.effect.MobEffectInstance;
  * 合在一起才是完整的「被震聋」：周围安静下来 + 耳朵里嗡嗡响。
  *
  * <h2>为什么必须豁免自身的消声</h2>
- * {@code SoundInstanceVolumeMixin} 会压低所有非 UI 音效，而耳鸣声正是在
+ * {@code SoundEngineMixin} 会压低所有非 UI 音效，而耳鸣声正是在
  * {@code DEAFENED} 生效期间播放的 —— 若不豁免，它会把自己也压到几乎听不见，
  * 变成「什么都听不到」而不是「耳朵在响」。
- * 豁免方式见 {@code SoundInstanceVolumeMixin}（{@code instanceof StunRingingSound}，
- * 与 {@code SoundSource} 类别无关 —— 本类保持 {@code PLAYERS} 不动）。
+ * 豁免方式见 {@code DeafenState#isRingingSound}。
  *
  * <h2>26.2 移植要点</h2>
  * <ul>
@@ -33,8 +32,11 @@ import net.minecraft.world.effect.MobEffectInstance;
  *       （{@code AbstractSoundInstance} 上为 protected）。</li>
  * </ul>
  *
- * <p>音源：用户提供的 Freesound 公开素材，已转为 OGG Vorbis
- * （MC 不接受 wav/mp3）并做等功率交叉淡化处理成可循环片段。
+ * <h2>音源（2026-12 起）</h2>
+ * 优先用原作的 {@code lrtactical:player.ring}（上游 {@code ModSounds.DEAFENED_RING}，随原作美术一起导入）。
+ * 若该事件不存在（原作资源已按 NOTICE 流程移除，或被资源包删掉），回退到本仓自带的
+ * {@code entity.stun_grenade.ringing}：用户提供的 Freesound 公开素材，已转为 OGG Vorbis
+ * 并做等功率交叉淡化处理成可循环片段。判断在 {@link #create()} 里按当前已加载的音效表做。
  */
 public class StunRingingSound extends AbstractTickableSoundInstance {
     public static final Identifier RINGING_ID =
@@ -45,8 +47,22 @@ public class StunRingingSound extends AbstractTickableSoundInstance {
     /** 剩余时长超过此值即为满音量，之后线性淡出。 */
     private static final float FADE_START_TICKS = 60f;
 
+    /** 原作的耳鸣音效事件（上游 {@code player_ring}）。 */
+    public static final Identifier ORIGINAL_RING_ID =
+            Identifier.fromNamespaceAndPath(EquipmentMod.MOD_ID, "player.ring");
+
+    /** 按当前音效表选择音源：原作的 {@code player.ring} 优先，缺失时回退到本仓自带的素材。 */
+    public static StunRingingSound create() {
+        boolean original = Minecraft.getInstance().getSoundManager().getSoundEvent(ORIGINAL_RING_ID) != null;
+        return new StunRingingSound(original ? me.xjqsh.lrtactical.init.ModSounds.DEAFENED_RING.value() : RINGING);
+    }
+
     public StunRingingSound() {
-        super(RINGING, SoundSource.PLAYERS, RandomSource.create());
+        this(RINGING);
+    }
+
+    private StunRingingSound(SoundEvent sound) {
+        super(sound, SoundSource.PLAYERS, RandomSource.create());
         this.looping = true;
         this.delay = 0;
         this.volume = 1.0F;
