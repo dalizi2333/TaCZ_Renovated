@@ -3,6 +3,10 @@ package com.tacz.guns.client.renderer.item;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.client.gui.preview.GunPreviewRenderState.Appearance;
+import dev.engine_room.flywheel.api.skin.SkinTextures;
+import java.util.HashMap;
+import java.util.Map;
 import cn.sh1rocu.tacz.compat.meshloader.render.ShaderMesh;
 import dev.engine_room.flywheel.api.asset.RenderAssets;
 import dev.engine_room.flywheel.api.skin.SkinAsset;
@@ -11,31 +15,25 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
 
 import javax.annotation.Nullable;
 import java.util.IdentityHashMap;
 
-/** Keep all Flywheel descriptors behind an optional class boundary. */
+/** Single resolution order across hands, GUI and world. A live server binding always wins. */
 public final class ItemSkins {
     private static boolean enabled;
 
     private ItemSkins() {}
 
     public static void setup() {
-        if (!ModList.get().isLoaded("flywheel_aic")) return;
-        try {
-            Bridge.register();
-            enabled = true;
-        } catch (LinkageError unsupported) {
-            com.mojang.logging.LogUtils.getLogger().info("Flywheel session skins unavailable on this version");
-        }
+        Bridge.register();
+        enabled = true;
     }
 
     /**
      * Resolve the same target for the hand, world, material and GUI. A marked gun keeps its exact
      * key even before authorization or after revocation. Never retry a missed lookup by gun id.
-     * Returns null for non-guns. Content ids remain usable without the optional adapter.
+     * Returns null for non-guns. Content IDs remain usable before client setup.
      */
     @Nullable
     public static Identifier displayKey(ItemStack stack) {
@@ -57,22 +55,22 @@ public final class ItemSkins {
     }
 
     @Nullable
-    static WorkbenchMaterial<Identifier> preview(ItemStack stack) {
-        if (!enabled) return null;
-        Identifier key = displayKey(stack);
+    static WorkbenchMaterial<Identifier> preview(ItemStack stack, Appearance appearance) {
+        if (!enabled || appearance == Appearance.ORIGINAL) return null;
+        Identifier key = appearance == Appearance.CANDIDATE ? LocalGunFinishes.PREVIEW : displayKey(stack);
         return key == null ? null : Bridge.preview(key);
     }
 
     static Identifier previewTexture(WorkbenchMaterial<Identifier> preview, ItemStack stack, Identifier host) {
         if (!enabled) return host;
-        Identifier key = displayKey(stack);
+        Identifier key = preview.target().equals(LocalGunFinishes.PREVIEW) ? preview.target() : displayKey(stack);
         return key == null ? host : Bridge.previewTexture(preview, key, host);
     }
 
     @Nullable
     static Identifier previewModel(WorkbenchMaterial<Identifier> preview, ItemStack stack) {
         if (!enabled || !preview.replacementMesh()) return null;
-        Identifier key = displayKey(stack);
+        Identifier key = preview.target().equals(LocalGunFinishes.PREVIEW) ? preview.target() : displayKey(stack);
         return key != null && Bridge.matchesModel(preview, key) ? key : null;
     }
 
@@ -89,19 +87,29 @@ public final class ItemSkins {
     public static Identifier modelKey(ItemStack stack) {
         if (!enabled) return null;
         Identifier key = displayKey(stack);
-        return key != null && Bridge.MODELS.containsKey(key) ? key : null;
+        return model(key) != null ? key : null;
     }
 
     public static DisplayModel model(Identifier id) {
-        return enabled && id != null ? Bridge.MODELS.get(id) : null;
+        if (!enabled || id == null) return null;
+        return Bridge.server(id) ? Bridge.MODELS.get(id) : LOCAL_MODELS.get(id);
+    }
+
+    static final SkinTextures LOCAL_TEXTURES = new SkinTextures();
+    static final Map<Identifier, DisplayModel> LOCAL_MODELS = new HashMap<>();
+
+    public static boolean hasServerBinding(Identifier key) {
+        return enabled && key != null && Bridge.server(key);
     }
 
     public static void invalidateMeshes() {
+        LOCAL_MODELS.values().forEach(DisplayModel::releaseMeshes);
         if (enabled) Bridge.MODELS.values().forEach(DisplayModel::releaseMeshes);
     }
 
     /** Invoked when the last queued use of the corresponding TaCZ buffer has expired. */
     public static void releaseBatch(Object batch) {
+        LOCAL_MODELS.values().forEach(model -> model.release(batch));
         if (enabled) Bridge.MODELS.values().forEach(model -> model.release(batch));
     }
 
@@ -243,32 +251,11 @@ public final class ItemSkins {
     private static final class Bridge implements dev.engine_room.flywheel.api.skin.ClientSkins.Receiver {
         private static final Identifier ADAPTER = Identifier.fromNamespaceAndPath("tacz", "display");
 
-        // Link the optional API at setup, before registering the receiver. An older Flywheel
-        // lacking this method must not fail later in a render callback.
-        @FunctionalInterface
-        private interface InstanceTarget {
-            @Nullable Identifier resolve(ItemStack stack, Identifier adapter, Identifier content);
-        }
-
-        private static final InstanceTarget INSTANCE = dev.engine_room.flywheel.api.skin.ItemSkinInstance::target;
-
-        // Keep FWS1 working with earlier Flywheel builds. Probe the new method once at registration.
-        private static final boolean MATERIALS = supportsMaterials();
-
-        private static boolean supportsMaterials() {
-            try {
-                dev.engine_room.flywheel.api.skin.SkinTextures.class.getDeclaredMethod("installItem",
-                        dev.engine_room.flywheel.api.skin.SkinUpdate.class, SkinAsset.class);
-                return true;
-            } catch (NoSuchMethodException ignored) {
-                return false;
-            }
-        }
-
-        @Override public boolean supportsItemMaterials() { return MATERIALS; }
+        @Override public boolean supportsItemMaterials() { return true; }
 
         static Identifier target(ItemStack stack, Identifier content) {
-            Identifier marked = INSTANCE.resolve(stack, ADAPTER, content);
+            Identifier marked = dev.engine_room.flywheel.api.skin.ItemSkinInstance.target(stack, ADAPTER, content);
+            if (marked != null) LocalGunFinishes.observe(marked, content, stack);
             return marked == null ? content : marked;
         }
 
@@ -287,8 +274,7 @@ public final class ItemSkins {
         @Override
         public void replaceModel(dev.engine_room.flywheel.api.skin.SkinUpdate update,
                                  dev.engine_room.flywheel.api.skin.SkinAsset asset) {
-            if (MATERIALS) TEXTURES.installItem(update, asset);
-            else TEXTURES.replace(update);
+            TEXTURES.installItem(update, asset);
             var texture = TEXTURES.get(update.target()).base();
             var old = MODELS.get(update.target());
             if (old != null && !old.closed && old.asset == asset && old.texture == texture) return;
@@ -302,6 +288,7 @@ public final class ItemSkins {
                 MODELS.values().forEach(DisplayModel::close);
             } finally {
                 MODELS.clear();
+                LocalGunFinishes.disconnect();
                 DisplayModel.RESIDENT.invalidate(false);
                 TEXTURES.disconnect();
             }
@@ -316,35 +303,45 @@ public final class ItemSkins {
             dev.engine_room.flywheel.api.skin.ClientSkins.register(ADAPTER, new Bridge());
         }
 
+        static boolean server(Identifier key) {
+            return TEXTURES.get(key) != null;
+        }
+
+        static SkinTextures.Binding binding(Identifier key) {
+            var live = TEXTURES.get(key);
+            return live == null ? LOCAL_TEXTURES.get(key) : live;
+        }
+
         static void identity(ItemStackRenderState state, Identifier id) {
-            var binding = TEXTURES.get(id);
+            var binding = binding(id);
             if (binding != null) state.appendModelIdentityElement(binding.iconIdentity());
         }
 
         @Nullable
         static WorkbenchMaterial<Identifier> preview(Identifier key) {
-            var binding = TEXTURES.get(key);
-            return binding == null ? null : WorkbenchMaterial.capture(key, binding.iconIdentity(), MODELS.containsKey(key));
+            var binding = binding(key);
+            return binding == null ? null : WorkbenchMaterial.capture(key, binding.iconIdentity(), model(key) != null);
         }
 
         static Identifier previewTexture(WorkbenchMaterial<Identifier> preview, Identifier key, Identifier host) {
-            var binding = TEXTURES.get(key);
-            return binding == null ? host : preview.resolve(key, binding.iconIdentity(), MODELS.containsKey(key), binding.base(), host);
+            var binding = binding(key);
+            return binding == null ? host : preview.resolve(key, binding.iconIdentity(), model(key) != null, binding.base(), host);
         }
 
         static boolean matchesModel(WorkbenchMaterial<Identifier> preview, Identifier key) {
-            var binding = TEXTURES.get(key);
-            return binding != null && preview.matches(key, binding.iconIdentity(), MODELS.containsKey(key));
+            var binding = binding(key);
+            return binding != null && preview.matches(key, binding.iconIdentity(), model(key) != null);
         }
 
         static Identifier texture(Identifier id, Identifier fallback, boolean icon) {
-            var binding = TEXTURES.get(id);
-            if (binding == null || (!icon && MODELS.containsKey(id))) return fallback;
+            var binding = binding(id);
+            if (binding == null || (!icon && model(id) != null)
+                    || (icon && !server(id) && binding.icon() == binding.base())) return fallback;
             return icon ? binding.icon() : binding.base();
         }
 
         static long revision(Identifier id) {
-            var binding = TEXTURES.get(id);
+            var binding = binding(id);
             return binding == null ? 0 : binding.revision();
         }
     }

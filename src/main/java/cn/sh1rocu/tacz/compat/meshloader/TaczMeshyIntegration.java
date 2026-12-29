@@ -60,6 +60,8 @@ public final class TaczMeshyIntegration {
      * {@code AddClientReloadListenersEvent#addListener(Identifier, PreparableReloadListener)}.
      */
     public static void registerReloadListener(BiConsumer<Identifier, PreparableReloadListener> register) {
+        register.accept(Identifier.fromNamespaceAndPath("tacz_aic", "local_finishes"),
+                com.tacz.guns.client.renderer.item.LocalGunFinishes.reload());
         register.accept(MESH_PARSE_CACHE_ID, new PreparableReloadListener() {
             @Override
             public CompletableFuture<Void> reload(SharedState sharedState,

@@ -8,6 +8,7 @@
 
 - **JDK 25**（Minecraft 26.1.2 / NeoForge 官方要求）
 - Gradle Wrapper 9.2.1（仓库自带，勿升级）
+- 当前需要 `flywheel_aic` 版本 `[1.0.7.1,1.1)`，请按扩展 ID 核对版本。只看兼容 Flywheel 的文件名不足以区分构建。[逐枪外观的测试步骤](records/FLYWHEEL_WARDROBE_26_1_2.md)包含本地和双客户端验证。
 - 编译需要包含 `dev.engine_room.flywheel.backend.item.RigidPartMesh`、`dev.engine_room.flywheel.api.skin.ItemSkinInstance`、`PackIndex`、`RenderAssets` 与 `ServerAssetPacks` 的配套 Flywheel-AIC JAR
   （`compileOnly`、`localRuntime` 和 `testRuntimeOnly`，需要 `ArmSubmission`）。禁止内嵌、复制类或打包后端。先在配套仓库执行 `./gradlew :flywheel-neoforge:jar`。
   本仓库默认读取 `../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar`，

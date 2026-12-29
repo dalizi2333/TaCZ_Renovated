@@ -702,6 +702,18 @@ public class TaczPolyMeshGunModel extends BedrockGunModel {
         }
     }
 
+    /** Selection-time check. The upload still validates the actual baked layout after reload. */
+    public boolean acceptsAppearance(dev.engine_room.flywheel.api.skin.SkinAsset asset) {
+        if (polyMeshModel == null || asset.isAvatar()) return false;
+        int count = 0;
+        for (var name : polyMeshModel.getMeshMap().keySet()) {
+            if (polyMeshModel.isTranslucentBone(name)) continue;
+            if (asset.part(name) == null) return false;
+            count++;
+        }
+        return count == asset.partCount() && count > 1;
+    }
+
     public boolean hasPolyMesh() {
         return polyMeshModel != null;
     }

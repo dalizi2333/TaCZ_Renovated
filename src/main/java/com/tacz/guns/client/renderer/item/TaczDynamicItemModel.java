@@ -164,8 +164,8 @@ public final class TaczDynamicItemModel implements ItemModel {
             return;
         }
         var argument = new RenderArgument(stack.copy(), displayContext);
-        var preview = displayContext == ItemDisplayContext.FIXED && state instanceof GunPreviewRenderState.WorkbenchItem
-                ? ItemSkins.preview(argument.stack()) : null;
+        var preview = displayContext == ItemDisplayContext.FIXED && state instanceof GunPreviewRenderState.WorkbenchItem item
+                ? ItemSkins.preview(argument.stack(), item.appearance) : null;
         layer.setupSpecialModel(preview == null ? SPECIAL_RENDERER : new TaczSpecialRenderer(preview), argument);
 
         // 26.2 修复：物品栏图标空白的根因。

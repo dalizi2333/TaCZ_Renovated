@@ -157,7 +157,7 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
         boolean drawn;
         try {
             drawn = submit(selected, matrices, frame, color, depth, texture, lightmap, linear, nearest,
-                    world == null ? "Flywheel rigid hand" : "Flywheel rigid world", apertureClip);
+                    world == null ? "Flywheel rigid hand" : "Flywheel rigid world", apertureClip, false);
         } finally {
             Arrays.fill(matrices, null);
         }
@@ -262,7 +262,9 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
             var samplers = RenderSystem.getSamplerCache();
             unavailable = !submit(replacement, poses, PolyMeshGpuRenderer.currentFrame(), color, depth,
                     texture, lightmap, samplers.getClampToEdge(FilterMode.LINEAR),
-                    samplers.getClampToEdge(FilterMode.NEAREST), "Flywheel workbench", false);
+                    samplers.getClampToEdge(FilterMode.NEAREST), "Flywheel workbench", false, true);
+            if (!unavailable && PolyMeshGpuRenderer.observer != null)
+                PolyMeshGpuRenderer.observer.previewDrawn(key, replacement.vertexCount());
             return !unavailable;
         }
 
@@ -290,7 +292,7 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
     private static boolean submit(RigidPartMesh selected, Matrix4fc[] matrices, int frame,
                                   GpuTextureView color, GpuTextureView depth, GpuTextureView texture,
                                   GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest, String label,
-                                  boolean apertureClip) {
+                                  boolean apertureClip, boolean preview) {
         var indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
         GpuBufferSlice palette;
         GpuBufferSlice transforms;
@@ -315,7 +317,7 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
         try (var pass = encoder.createRenderPass(() -> label,
                 color, OptionalInt.empty(),
                 depth, OptionalDouble.empty())) {
-            pass.setPipeline(clip ? Aperture.PIPELINE : RigidPartMesh.pipeline());
+            pass.setPipeline(preview ? RigidPartMesh.previewPipeline() : clip ? Aperture.PIPELINE : RigidPartMesh.pipeline());
             if (clip) {
                 pass.bindTexture(ScopeDepthCopyState.MASK_WORLD_SAMPLER_UNIFORM, worldView, nearest);
                 pass.bindTexture(ScopeDepthCopyState.APERTURE_SAMPLER_UNIFORM, lensView, nearest);

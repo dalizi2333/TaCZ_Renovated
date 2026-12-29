@@ -56,6 +56,7 @@ public final class FlywheelProbe implements PolyMeshGpuRenderer.DrawObserver {
     }
 
     private final String mode;
+    private final GunWardrobeProbe wardrobe = GunWardrobeProbe.open();
     private final boolean expectFlywheel;
     private final int originalVertices;
     private int expectedVertices;
@@ -134,7 +135,13 @@ public final class FlywheelProbe implements PolyMeshGpuRenderer.DrawObserver {
 
     // The backend can catch draw failures and fall back. Make the assertion at frame end instead.
     @Override
+    public void previewDrawn(Identifier key, int vertices) {
+        if (wardrobe != null) wardrobe.preview(key, vertices);
+    }
+
+    @Override
     public void drawn(boolean flywheel, int vertexCount) {
+        if (wardrobe != null && flywheel) wardrobe.hand(vertexCount);
         if (modelProbe && (skinStep == 3 || skinStep == 6) && flywheel && vertexCount == originalVertices
                 && ItemSkins.revision(GEAR) == 0) restored = true;
         if (registry && skinStep == 5 && flywheel && vertexCount == expectedVertices
@@ -186,7 +193,14 @@ public final class FlywheelProbe implements PolyMeshGpuRenderer.DrawObserver {
                     WorldPresets::createFlatWorldDimensions, mc.screen);
             return;
         }
-        if (!started || mc.player == null || mc.screen != null) return;
+        if (!started || mc.player == null) return;
+        if (wardrobe != null && installed != null) {
+            if (!installed.isDone()) return;
+            installed.join();
+            finished = wardrobe.tick(mc);
+            return;
+        }
+        if (mc.screen != null) return;
         var server = mc.getSingleplayerServer();
         if (server == null || !world.equals(server.getWorldData().getLevelName()))
             throw new IllegalStateException("Unexpected world in TaCZ probe");
@@ -205,6 +219,7 @@ public final class FlywheelProbe implements PolyMeshGpuRenderer.DrawObserver {
                 if (player == null) throw new IllegalStateException("Missing probe player");
                 var item = GunItemBuilder.create().setId(GEAR).build();
                 if (item.isEmpty()) throw new IllegalStateException("Missing display fixture " + GEAR);
+                if (wardrobe != null) wardrobe.equip(player, item);
                 player.setMainArm(HumanoidArm.RIGHT);
                 player.setItemInHand(InteractionHand.MAIN_HAND, item);
                 player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -357,6 +372,7 @@ public final class FlywheelProbe implements PolyMeshGpuRenderer.DrawObserver {
     }
 
     private void end(RenderFrameEvent.Post event) {
+        if (wardrobe != null) wardrobe.frame(Minecraft.getInstance());
         if (!measuring) return;
         if (timer != null) timer.end(draws);
         measuring = false;

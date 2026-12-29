@@ -61,8 +61,17 @@ public record GunPreviewRenderState(ItemStackRenderState item,
                                     @Nullable ScreenRectangle scissorArea,
                                     @Nullable ScreenRectangle bounds) implements PictureInPictureRenderState {
 
-    /** Only the workbench carries this marker. World item frames also use FIXED. */
-    public static final class WorkbenchItem extends ItemStackRenderState {}
+    /** Explicit GUI routing. A candidate is never installed on a game stack or sent to the server. */
+    public enum Appearance { EQUIPPED, ORIGINAL, CANDIDATE }
+    public static final class WorkbenchItem extends ItemStackRenderState {
+        public final Appearance appearance;
+
+        public WorkbenchItem() { this(Appearance.EQUIPPED); }
+
+        public WorkbenchItem(Appearance appearance) {
+            this.appearance = appearance;
+        }
+    }
 
     public GunPreviewRenderState(ItemStackRenderState item,
                                  int x0, int y0, int x1, int y1,

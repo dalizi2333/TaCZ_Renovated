@@ -153,6 +153,7 @@ neoForge {
             systemProperty "tacz.flywheel.asset", providers.gradleProperty("skinDigest").getOrElse("")
             systemProperty "tacz.flywheel.joint", probeYsmJar.isPresent().toString()
             systemProperty "tacz.flywheel.skins", providers.gradleProperty("probeSkins").getOrElse("false")
+            systemProperty "tacz.flywheel.wardrobe", providers.gradleProperty("probeWardrobe").getOrElse("")
             systemProperty "tacz.flywheel.probe", providers.gradleProperty("probeBackend").getOrElse("flywheel")
             systemProperty "tacz.flywheel.subdivisions", subdivisions
             systemProperty "tacz.flywheel.measure", providers.gradleProperty("probeMeasure").getOrElse("false")
@@ -231,6 +232,7 @@ configurations {
 dependencies {
     compileOnly files(flywheelJar)
     localRuntime files(flywheelJar)
+    testCompileOnly files(flywheelJar)
     testRuntimeOnly files(flywheelJar)
     if (probeYsmJar.isPresent()) localRuntime files(probeYsmJar.get())
 }

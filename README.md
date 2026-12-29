@@ -11,7 +11,7 @@
 
 > **非官方社区移植，不是 TaCZ 官方发布，也未获 TACZ Dev Team 审核或背书。**
 
-本分支把 `tacz` 与 `tacz_aic` 放在同一个模组里。安装此版本时，客户端和专服都要单独安装 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC)（`flywheel_aic` 版本 `[1.0.7,1.1)`）。官方 Flywheel 不提供扩展 ID。请移除另一份 TaCZ。Iris、Sodium、官方 Colorwheel 属于客户端可选项。
+本分支把 `tacz` 与 `tacz_aic` 放在同一个模组里。安装此版本时，客户端和专服都要单独安装 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC)（`flywheel_aic` 版本 `[1.0.7.1,1.1)`）。官方 Flywheel 不提供扩展 ID。请移除另一份 TaCZ。Iris、Sodium、官方 Colorwheel 属于客户端可选项。
 
 本仓库把 TaCZ 移植到 **Minecraft 26.1.2 NeoForge**。游戏语义来自姊妹项目
 [TaCZ Refabricated Unofficial](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial)
@@ -46,7 +46,7 @@
 | Minecraft | **26.1.2** |
 | 加载器 | **NeoForge 26.1.2.x**（release 通道；开发基于 26.1.2.97） |
 | Java | 游戏侧随 NeoForge 安装器（源码构建需 JDK 25） |
-| 硬依赖 | **无**（不需要 Fabric API / Forge Config API Port，配置走 NeoForge 原生） |
+| 硬依赖 | **Flywheel-AIC**，客户端与专服均需 `flywheel_aic [1.0.7.1,1.1)` |
 | 本 mod | **`1.2.0+neoforge.26.1.2.R1-hotfix`** |
 
 可选集成（Cloth Config 图形配置、Iris 光影、Player Animation Library 第三人称动画、
@@ -85,10 +85,12 @@ Controllable、Shoulder Surfing、JEI/REI、Carry On、FirstPerson Model）的
 ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩溃等本轮修复项均由
 实机发现；分项复测与未留档项见 MESH_LOADER.md §5 与发布公告「已知边界」）。
 
+**给手里这把枪换外观**。持枪输入 `/tacz_skins`，也可以在按键设置里绑定快捷键。本地外观放在 `config/tacz_aic/skins/<枪命名空间>/<枪路径>/`，支持单张 PNG 与 FWS2 模型。选择后可拖动、缩放预览，确认只影响当前这把枪。服务器自选项先显示名称，选择成功后按授权下发。服主指定的外观会锁定菜单。详见[逐枪外观](docs/records/FLYWHEEL_WARDROBE_26_1_2.md)。
+
 **Flywheel-AIC 合批与单件外观**。TML 可将普通受光裁切
 （lit cutout）中同纹理、骨骼齐全且顺序与烘焙一致的一组网格合为一次绘制。
 服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可按宿主部件名替换[第一人称](docs/records/FLYWHEEL_HAND_26_1_2.md)、[地面掉落物与第三人称主手](docs/records/FLYWHEEL_WORLD_26_1_2.md)的合批网格。
-同型号的单把枪可以有[独立外观](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。各客户端只按各自会话的授权显示。无权或断线后显示原外观，不借用同型号的通用皮肤。
+同型号的单把枪可以有[独立外观](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。各客户端只按各自会话的授权显示。撤权或断线后释放会话资产，本地自选与服务器授权分开。
 配套版本在本机[缓存受信资源包的模型](docs/records/FLYWHEEL_ASSETS_26_1_2.md)，编译缓存可重建。联网收到的替换皮肤仅在会话中使用。
 同一会话内，相同皮肤在同一个宿主批次上[共享替换网格](docs/records/FLYWHEEL_SHARED_MESH_26_1_2.md)。替换顶点缓冲总预算为 128 MiB，空间不足时沿用原枪，下次绘制再试。
 [枪械工作台的旋转预览](docs/records/FLYWHEEL_PREVIEW_26_1_2.md)按配方产物显示已授权的纯材质或独立网格。
@@ -131,7 +133,7 @@ ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩
 ## 4. 安装
 
 1. 安装 Minecraft 26.1.2 与 NeoForge 26.1.2.x；
-2. 把本 mod 的 `.jar` 放入 `.minecraft/mods/`（无必装前置）；
+2. 把本 mod 的 `.jar` 放入 `.minecraft/mods/`，同时放入上述独立的 Flywheel-AIC JAR；
 3. 启动游戏。首次启动会把默认枪包解压到 `.minecraft/tacz/`。
 
 不要只看文件名中的 `1.1.8`：还必须核对 Minecraft 版本与加载器。
@@ -265,7 +267,7 @@ zip 可以直接加载，也可以解压为目录。无论哪种形式，包根�
 
 桌面程序只需使用独立的 [tacz-model](docs/DEVELOPMENT.md#桌面模型库)。执行 `./gradlew -p model build` 即可生成 Java 21 的类库和源码包，无需安装 Minecraft 或 Flywheel。
 
-NeoForge 模组需要 JDK 25 和带 `RigidPartMesh` 和 `ItemSkinInstance` 的配套 Flywheel 本地 JAR。编译、测试和运行时都需要此独立 JAR，参见[发行契约](docs/records/FLYWHEEL_INSTALL_26_1_2.md)。
+NeoForge 模组需要 JDK 25 和含 `RigidPartMesh`、`ItemSkinInstance` 与 `AppearanceMenu` 的配套 Flywheel-AIC 本地 JAR。编译、测试和运行时都需要此独立 JAR，参见[发行契约](docs/records/FLYWHEEL_INSTALL_26_1_2.md)。
 可用 `-PflywheelJar` 指定路径，默认位置见[开发指南](docs/DEVELOPMENT.md)。
 
 ```bash
