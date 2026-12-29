@@ -1,22 +1,32 @@
 # docs/ 索引
 
+本开发分支面向 NeoForge 26.1.2，双端需要独立安装 Flywheel-AIC。请先读[安装与模组 ID](records/FLYWHEEL_INSTALL_26_1_2.md)、[逐枪外观](records/FLYWHEEL_WARDROBE_26_1_2.md)、[玩家动作联调](records/FLYWHEEL_ACTIONS_26_1_2.md)。下方发行链接对应上游。
+
+上游基线为 `1.2.0+neoforge.26.1.2.R1-hotfix`（已发布；tag [`26.1.2的mod文件_1.2.0_R1-hotfix`](https://github.com/q14433686-arch/TaCZ_Renovated/releases/tag/26.1.2%E7%9A%84mod%E6%96%87%E4%BB%B6_1.2.0_R1-hotfix)，2026-12-27 热修，2026-12-29 BURST 第二轮同版本重发）。
+维护状态：封存线。
+
+> 本目录只把“当前有效口径”放在顶层；带日期的工作包、调查、移植记录与发布记录属于冻结档案，不能当作当前版本的验证结果。当前状态以根 [`README.md`](../README.md)、[`CHANGELOG.md`](../CHANGELOG.md) 与 [GitHub Releases](https://github.com/q14433686-arch/TaCZ_Renovated/releases) 为准。
+
+## 用户与维护文档
+
 | 文档 | 读者 | 内容 |
 |---|---|---|
+| [`../README.md`](../README.md) | 玩家 / 整合包作者 | 支持环境、当前版本、安装、枪包、已知边界 |
+| [`../CHANGELOG.md`](../CHANGELOG.md) | 玩家 / 维护者 | 对外版本变更与同版本重发记录 |
 | [`COMPATIBILITY.md`](COMPATIBILITY.md) | 玩家 / 整合包作者 | 枪包兼容、可选 mod 矩阵、已知限制 |
-| [`DEVELOPMENT.md`](DEVELOPMENT.md) | 开发者 | 环境、构建、项目规则、文档约定 |
-| [`DEDICATED_SERVER_TEST.md`](DEDICATED_SERVER_TEST.md) | 测试执行者 | 专用服务器三层测试预案（L0 静态自检 → L3 联机矩阵） |
-| [`MESH_LOADER.md`](MESH_LOADER.md) | 玩家 / 整合包作者 / 枪包作者 | 内置 TML：来源与许可、19 项配置、26.1.2 消费点与 v5 修正、复测矩阵、设计不变量、§8 枪包用法 |
-| [`SCOPE_ARM_CLIP_26_1_2_2026_09_02.md`](SCOPE_ARM_CLIP_26_1_2_2026_09_02.md) | 测试执行者 / 开发者 | 镜内裁手 + 低倍镜豁免：机制、模式矩阵、实现、实机验收清单、未验项 |
-| [`PORT_01a05170_TO_NEOFORGE_26_1_2_20260901.md`](PORT_01a05170_TO_NEOFORGE_26_1_2_20260901.md) | 开发者 | 姊妹 01a05170/01a05db3 渲染线移植记录（v1–v5 补丁）+ 加载器差异映射 + 排除项 |
-| [`SYNC_PUTAWAY_KEEP_26_1_2_20260902.md`](SYNC_PUTAWAY_KEEP_26_1_2_20260902.md) | 开发者 / 测试执行者 | 收枪动画 `keep()` 修复的移植记录：机制、两点加固、静态检查、待实测清单 |
-| [`PORT_262_BRIEF.md`](PORT_262_BRIEF.md) | 执行 26.2 移植的 AGENT | 二期移植工单：情报源、差异映射、工作包切分 |
-| [`WP_LR2_BRIEF.md`](WP_LR2_BRIEF.md) | 本分支后续轮次 | LR 内置层重启工单（R2 目标）：阶段切分、高危执行卡、放弃判据 |
-| [`publish/RELEASE.md`](publish/RELEASE.md) | 发起人 | 三版本发布与更新文档规范、Release 模板、同步顺序和核对清单 |
-| [`publish/CurseForge.md`](publish/CurseForge.md) | 发布维护者 | 精简的 CurseForge 项目正文与文件 Changelog 模板 |
-| [`publish/Modrinth.md`](publish/Modrinth.md) | 发布维护者 | 精简的 Modrinth 项目正文与版本 Changelog 模板 |
-| [`publish/MCMOD.md`](publish/MCMOD.md) | 百科编辑者 | MC 百科 BBCode 正文、项目超链接、词条属性和维护清单 |
-| [`records/`](records/) | 开发者（查证用） | 各工作包的 API 证据 / 冒烟日志 / 决策记录（含命名决策），**冻结快照，不再更新** |
+| [`MESH_LOADER.md`](MESH_LOADER.md) | 玩家 / 枪包作者 | 内置 TML：配置、枪包用法、验证清单 |
+| [`DEDICATED_SERVER_TEST.md`](DEDICATED_SERVER_TEST.md) | 测试执行者 | 专用服务器 L0–L4 测试预案与联机注意 |
+| [`YSM_COMPAT.md`](YSM_COMPAT.md) | 玩家 / 开发者 | Yes Steve Model 兼容契约与当前状态 |
+| [`DEVELOPMENT.md`](DEVELOPMENT.md) | 开发者 | 环境、构建、项目规则与验证纪律 |
+| [`../LICENSES.md`](../LICENSES.md) | 所有人 | 代码、默认枪包、TML 与 LRTactical 资源的许可清单与来源 |
 
-仓库根目录：[`README.md`](../README.md)（门面）、[`AGENTS.md`](../AGENTS.md)（AI 协作规则）、
-[`CHANGELOG.md`](../CHANGELOG.md)（版本历史）、[`CHARTER.md`](../CHARTER.md)（工作合同）、
-[`LICENSES.md`](../LICENSES.md)（许可清单）。
+仓库协作规则：[`../AGENTS.md`](../AGENTS.md)（AI/人类协作规则）、[`../CHARTER.md`](../CHARTER.md)（工作合同与洁净室红线）。
+
+## 档案（冻结，不再更新）
+
+- `docs/records/`：API 证据 / 冒烟日志 / 决策记录 / 移植坑与调查快照；**冻结档案，不再更新**。
+- `docs/publish/`：发布模板、Release 说明与发布流程记录；**冻结档案，不再更新**。
+
+顶层带日期的移植/同步文档（如 `PORT_*`、`SCOPE_*`、`SYNC_*`、`TML_*` 等）同样属于当时工作快照，**冻结档案，不再更新**。
+
+档案文件用于追溯当时的证据、决策与踩坑，不应当作当前版本的验收结论；若与根 README / 当前 Release 冲突，以当前文档为准。

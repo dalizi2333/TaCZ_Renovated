@@ -1,13 +1,23 @@
 # 更新日志
 
-版本号格式：`1.1.8+neoforge.26.1.2.<标签>`。`+` 之后是 SemVer build metadata，
+版本号格式：`1.2.0+neoforge.26.1.2.<标签>`。`+` 之后是 SemVer build metadata，
 因此枪包的 `tacz >= 1.1.8` 依赖检查照常通过（**禁止**改用 `-`，那是 pre-release，会静默不满足 `>=1.1.8`）。
 
-## 1.2.0+neoforge.26.1.2.R1-hotfix — 2026-12-27
+## 1.2.0+neoforge.26.1.2.R1-hotfix — 2026-12-27 热修；2026-12-28 修复重发；2026-12-29 BURST 第二轮同版本重发
 
 - **联调记录** 增加官方 PAL 与 YSM-AIC 的[动作验证](docs/records/FLYWHEEL_ACTIONS_26_1_2.md)，覆盖本机与旁观玩家。TaCZ 继续驱动原有四层动作。
 - **逐枪外观** 持枪打开 `/tacz_skins` 可以预览带附件的本地外观，按物品实例应用与记忆，也可从服务端授权目录选择。修正离屏预览枪身透明度写入。要求独立安装 `flywheel_aic` 1.0.7.1 至 1.1 之前的版本。[验收记录](docs/records/FLYWHEEL_WARDROBE_26_1_2.md)。
 - **Flywheel-AIC 分支** 集成上游 R1-hotfix。保留 `tacz`，同一 JAR 增加 `tacz_aic`，双端需要独立安装 `flywheel_aic`。TML 迁入上游新包路径。识别 `ysm_aic` 并通过单次手臂提交确认绘制权。[构建及验收记录](docs/records/FLYWHEEL_INSTALL_26_1_2.md)。
+
+> **2026-12-28 同版本修复重发**：修复 `AmmoSourceRegistry.hasAmmo` 内联 `Transaction.openRoot()` 从不关闭也不回滚的事务泄漏（旧写法每次散弹检查实扣 1 发，并把未关闭的根事务留在当前线程栈上，导致随后 TACZ 自身或 Powah 等 mod 在该线程调用 `openRoot()` 抛 `IllegalStateException`）。真实 NeoForge `26.1.2.97` 本机 `unitTest` 环境 `AmmoSourceRegistryTest` 6/6、`ScriptManagerTest` 5/5 通过；游戏内与 Powah 同包尚未实机验证。
+
+> **2026-12-29 同版本修复重发（BURST 第二轮）**：保持版本号与 tag 不变，撤回并重新发布 2026-12-29 凌晨的首轮同版本 `R1-hotfix`，补入完整的 BURST 连发/点射排程修复：
+> - **手动 BURST 改由渲染帧识别触发**（`ShootKey.pollBurstFrame`）：逐帧排空 `consumeClick()` 并配合鼠标/手柄上升沿双保险，跨 tick 的短促点射不再被 50ms tick 吞掉；蓄力（`chargeData`）BURST 与 AUTO/SEMI 保持原 tick 路径；打开 GUI 时只排空不触发，避免关界面幽灵枪。
+> - **单组在途守卫**：`LocalPlayerShoot.shoot()` 对 BURST 检查 `hasPendingShoot()`，上一组尚有排程拍未打完时直接返回冷却，杜绝两组任务重叠进 `data.shots` 导致 `pollSingleShot()` 因 `active.size() != 1` 罢工与时间戳互相覆盖。
+> - **每帧推进恢复 + 定时器间隔对齐**：`LocalPlayerDataHolder.pollPendingShot()` 去掉 `if (!isShootRecorded)` 门控，每渲染帧推进排程；BURST 定时器轮询间隔统一为 `min(period, 16ms)`，主线程忙导致 `wake` 被合并时也有每帧兜底。
+> - **有界相位回吸 + 组间边界下限**：拍推进改为 `due = max(due + period, now + max(16ms, 0.75 * period))`，大卡顿既不跳拍也不贴脸叠音；开新组时若距上一组最后一发不足 `max(16ms, period)`，只后延首拍不提前发射，保证组间留白不小于组内一拍。
+> - **验证范围**：本地构建/回归测试通过，真实 `ShootKey.java` 10 场景测试通过，维护者实机复测 BURST 连发/点射节奏未发现问题；本轮未新做游戏内完整回归、专服、GPU 或光影实机。详见 GitHub Release 与 [docs/README.md](docs/README.md)。
+
 - **展示柜**：上锁/解锁手势对齐官方 1.2.0-hotfix2，改为潜行 + 主手空手（`GunDisplayCaseBlock` / `DisplayRackInteractions`），主手持物或副手交互保持原版行为；补齐首轮 `R1-hotfix` 遗漏的官方 Java 修复并撤回旧 Release/tag 同版本重发。
 
 - **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。
