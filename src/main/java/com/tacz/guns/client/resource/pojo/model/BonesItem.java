@@ -1,5 +1,9 @@
 package com.tacz.guns.client.resource.pojo.model;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
 import com.google.gson.annotations.SerializedName;
 
 import javax.annotation.Nullable;
@@ -60,5 +64,25 @@ public class BonesItem {
                         ",rotation = '" + rotation + '\'' +
                         ",parent = '" + parent + '\'' +
                         "}";
+    }
+
+    void writeProduct(DataOutputStream out) throws IOException {
+        ModelBinary.list(out, cubes, CubesItem::writeProduct);
+        ModelBinary.string(out, name);
+        ModelBinary.vector(out, pivot);
+        ModelBinary.vector(out, rotation);
+        ModelBinary.string(out, parent);
+        out.writeBoolean(mirror);
+    }
+
+    static BonesItem readProduct(DataInputStream in) throws IOException {
+        var result = new BonesItem();
+        result.cubes = ModelBinary.list(in, CubesItem::readProduct);
+        result.name = ModelBinary.string(in);
+        result.pivot = ModelBinary.vector(in);
+        result.rotation = ModelBinary.vector(in);
+        result.parent = ModelBinary.string(in);
+        result.mirror = in.readBoolean();
+        return result;
     }
 }

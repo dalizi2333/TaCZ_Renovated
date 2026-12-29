@@ -1,5 +1,9 @@
 package com.tacz.guns.client.resource.pojo.model;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
 import com.google.gson.annotations.SerializedName;
 import net.minecraft.core.Direction;
 
@@ -44,5 +48,25 @@ public class FaceUVsItem {
             default:
                 return up == null ? FaceItem.EMPTY : up;
         }
+    }
+
+    void writeProduct(DataOutputStream out) throws IOException {
+        ModelBinary.optional(out, down, FaceItem::writeProduct);
+        ModelBinary.optional(out, east, FaceItem::writeProduct);
+        ModelBinary.optional(out, north, FaceItem::writeProduct);
+        ModelBinary.optional(out, south, FaceItem::writeProduct);
+        ModelBinary.optional(out, up, FaceItem::writeProduct);
+        ModelBinary.optional(out, west, FaceItem::writeProduct);
+    }
+
+    static FaceUVsItem readProduct(DataInputStream in) throws IOException {
+        var result = new FaceUVsItem();
+        result.down = ModelBinary.optional(in, FaceItem::readProduct);
+        result.east = ModelBinary.optional(in, FaceItem::readProduct);
+        result.north = ModelBinary.optional(in, FaceItem::readProduct);
+        result.south = ModelBinary.optional(in, FaceItem::readProduct);
+        result.up = ModelBinary.optional(in, FaceItem::readProduct);
+        result.west = ModelBinary.optional(in, FaceItem::readProduct);
+        return result;
     }
 }

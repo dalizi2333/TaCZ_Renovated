@@ -29,6 +29,17 @@ public class PolyMeshData {
     final float[] bakedU, bakedV;
     final int vertexCount;
 
+    /** Adopt eight already baked columns from a host without retaining a second vertex representation. */
+    PolyMeshData(float[][] columns) {
+        if (columns.length != 8) throw new IllegalArgumentException("Expected XYZ, normal XYZ and UV");
+        vertexCount = columns[0].length;
+        for (float[] column : columns)
+            if (column.length != vertexCount) throw new IllegalArgumentException("Mismatched poly mesh columns");
+        bakedX = columns[0]; bakedY = columns[1]; bakedZ = columns[2];
+        bakedNX = columns[3]; bakedNY = columns[4]; bakedNZ = columns[5];
+        bakedU = columns[6]; bakedV = columns[7];
+    }
+
     public PolyMeshData(JsonObject meshObj, float texWidth, float texHeight, float[] absPivot,
                         boolean preferNormals, boolean mirrorWinding, boolean invertNormals) {
         float pivotX = absPivot[0], pivotY = absPivot[1], pivotZ = absPivot[2];

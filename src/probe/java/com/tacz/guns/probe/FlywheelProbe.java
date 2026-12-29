@@ -109,6 +109,8 @@ public final class FlywheelProbe implements PolyMeshGpuRenderer.DrawObserver {
     private int maxDraws;
 
     private FlywheelProbe(String mode) {
+        GeometryProductProbe.verify();
+        LOG.info("TACZ_GEOMETRY_PRODUCT_PASS modern=true legacy=true mirrors=true");
         this.mode = mode;
         if (!mode.equals("tml") && !mode.equals("flywheel") && !mode.equals("ranges"))
             throw new IllegalArgumentException("Expected -Dtacz.flywheel.probe=tml|flywheel|ranges");

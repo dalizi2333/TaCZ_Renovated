@@ -77,6 +77,7 @@ ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩
 （lit cutout）中同纹理、骨骼齐全且顺序与烘焙一致的一组网格合为一次绘制。
 服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可按宿主部件名替换[第一人称](docs/records/FLYWHEEL_HAND_26_1_2.md)、[地面掉落物与第三人称主手](docs/records/FLYWHEEL_WORLD_26_1_2.md)的合批网格。
 同型号的单把枪可以有[独立外观](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。各客户端只按各自会话的授权显示。无权或断线后显示原外观，不借用同型号的通用皮肤。
+配套版本在本机[缓存受信资源包的模型](docs/records/FLYWHEEL_ASSETS_26_1_2.md)，编译缓存可重建。联网收到的替换皮肤仅在会话中使用。
 同一会话内，相同皮肤在同一个宿主批次上[共享替换网格](docs/records/FLYWHEEL_SHARED_MESH_26_1_2.md)。替换顶点缓冲总预算为 128 MiB，空间不足时沿用原枪，下次绘制再试。
 [枪械工作台的旋转预览](docs/records/FLYWHEEL_PREVIEW_26_1_2.md)按配方产物显示已授权的纯材质或独立网格。
 [开启 Iris 光影](docs/records/FLYWHEEL_IRIS_26_1_2.md)时，手持和世界枪身按骨骼绘制，工作台使用离屏预览。配套版本可按观察者使用 [FWS2 材质、四倍镜和附魔图标](docs/records/FLYWHEEL_S3_26_1_2.md)。目镜遮罩和镜内视角沿用 TaCZ 的深度和投影，玻璃、准星和挂点由宿主提供。启动参数 `-Dtacz.flywheel.enabled=false` 可关闭网格适配。

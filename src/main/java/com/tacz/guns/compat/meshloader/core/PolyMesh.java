@@ -1,6 +1,9 @@
 package com.tacz.guns.compat.meshloader.core;
 
 import com.tacz.guns.compat.meshloader.config.MeshyConfig;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -28,6 +31,38 @@ import org.joml.Matrix4f;
  */
 @OnlyIn(Dist.CLIENT)
 public class PolyMesh extends PolyMeshData {
+
+    // Immutable per decoded mesh. A GPU layout can outlive its CPU columns without retaining them.
+    private final Object uploadKey = new Object();
+
+    public Object uploadKey() {
+        return uploadKey;
+    }
+
+    private PolyMesh(float[][] columns) {
+        super(columns);
+    }
+
+    public static String parserVersion() {
+        return "tacz-geo-1-" + flag(MeshyConfig.POLY_PREFER_PACK_NORMALS, false)
+                + "-" + flag(MeshyConfig.POLY_MIRROR_REVERSE_WINDING, true)
+                + "-" + flag(MeshyConfig.POLY_INVERT_NORMALS, false);
+    }
+
+    public void writeProduct(DataOutputStream out) throws IOException {
+        out.writeInt(vertexCount);
+        for (float[] column : new float[][]{bakedX, bakedY, bakedZ, bakedNX, bakedNY, bakedNZ, bakedU, bakedV})
+            for (float value : column) out.writeFloat(value);
+    }
+
+    public static PolyMesh readProduct(DataInputStream in) throws IOException {
+        int size = in.readInt();
+        if (size <= 0 || size > in.available() / 32) throw new IOException("Invalid mesh product size");
+        float[][] columns = new float[8][size];
+        for (float[] column : columns)
+            for (int i = 0; i < size; i++) column[i] = in.readFloat();
+        return new PolyMesh(columns);
+    }
 
     public PolyMesh(JsonObject meshObj, float texWidth, float texHeight, float[] absPivot) {
         super(meshObj, texWidth, texHeight, absPivot,

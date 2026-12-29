@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.compat.meshloader.render.ShaderMesh;
+import dev.engine_room.flywheel.api.asset.RenderAssets;
 import dev.engine_room.flywheel.api.skin.SkinAsset;
 import dev.engine_room.flywheel.backend.item.RigidPartMesh;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -107,24 +108,31 @@ public final class ItemSkins {
     public static final class DisplayModel implements AutoCloseable {
         // Render thread only. The receiver canonicalizes identical assets within one connection.
         // A batch fixes the host's part order, vertex format and baked light levels.
-        private static final IdentityHashMap<SkinAsset, IdentityHashMap<Object, Resident>> SHARED = new IdentityHashMap<>();
-        private static final long MAX_VERTEX_BYTES = 128L << 20;
-        private static long vertexBytes;
+        private record Layout(SkinAsset asset, Object batch) {
+            @Override public int hashCode() {
+                return 31 * System.identityHashCode(asset) + System.identityHashCode(batch);
+            }
 
-        private static final class Resident {
-            final AutoCloseable mesh;
-            final long bytes;
-            int users;
+            @Override public boolean equals(Object other) {
+                return other instanceof Layout key && key.asset == asset && key.batch == batch;
+            }
+        }
 
-            Resident(AutoCloseable mesh, long bytes) {
-                this.mesh = mesh;
-                this.bytes = bytes;
+        private static final RenderAssets<Layout, AutoCloseable> RESIDENT =
+                new RenderAssets<>(128L << 20, DisplayModel::destroy);
+
+        private static void destroy(AutoCloseable mesh) {
+            try {
+                mesh.close();
+            } catch (Exception failure) {
+                com.mojang.logging.LogUtils.getLogger().warn("Could not release TaCZ replacement mesh", failure);
             }
         }
 
         public final SkinAsset asset;
         public final Identifier texture;
-        private final IdentityHashMap<Object, Resident> leases = new IdentityHashMap<>();
+        private final IdentityHashMap<Object, RenderAssets<Layout, AutoCloseable>.Instance<Void>> leases =
+                new IdentityHashMap<>();
         private RigidPartMesh mesh; // Last hand mesh, borrowed until its batch or target expires.
         private boolean closed;
 
@@ -162,36 +170,28 @@ public final class ItemSkins {
         private AutoCloseable acquire(Object batch, String[] names, int[] lights, Use use,
                                       @Nullable Identifier worldKey, @Nullable VertexFormat format) {
             if (closed) return null;
-            Resident resident = leases.get(batch);
+            var lease = leases.get(batch);
             boolean uploaded = false;
-            if (resident == null && !leases.containsKey(batch)) {
-                var batches = SHARED.get(asset);
-                resident = batches == null ? null : batches.get(batch);
-                if (resident == null) {
-                    long bytes = (long) asset.vertexCount() * (format == null ? DefaultVertexFormat.ENTITY : format).getVertexSize();
-                    // Budget misses must remain retryable, including after a different target is revoked.
-                    if (bytes > MAX_VERTEX_BYTES - vertexBytes) return null;
-                    AutoCloseable baked = format == null ? bake(names, lights) : ShaderMesh.bake(asset, names, lights, format);
-                    if (baked == null) {
-                        leases.put(batch, null); // This host layout can never match this asset.
-                        return null;
-                    }
-                    resident = new Resident(baked, bytes);
-                    SHARED.computeIfAbsent(asset, ignored -> new IdentityHashMap<>()).put(batch, resident);
-                    vertexBytes += bytes;
-                    uploaded = true;
-                }
-                resident.users++;
-                leases.put(batch, resident);
+            if (lease == null && !leases.containsKey(batch)) {
+                var layout = new Layout(asset, batch);
+                long bytes = (long) asset.vertexCount()
+                        * (format == null ? DefaultVertexFormat.ENTITY : format).getVertexSize();
+                // Only cache an incompatible layout. Budget exhaustion is temporary.
+                if (RESIDENT.find(layout) == null && !RESIDENT.fits(bytes)) return null;
+                lease = RESIDENT.acquire(layout, bytes, () ->
+                        format == null ? bake(names, lights) : ShaderMesh.bake(asset, names, lights, format));
+                leases.put(batch, lease);
+                uploaded = lease != null && lease.uploaded();
             }
-            if (resident == null) return null;
+            if (lease == null) return null;
+            var selected = lease.gpu();
             var observer = com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.observer;
-            if (resident.mesh instanceof ShaderMesh shader) {
+            if (selected instanceof ShaderMesh shader) {
                 if (uploaded && observer != null) observer.shaderUploaded(worldKey, use == Use.WORLD,
                         shader.buffer(), asset.vertexCount(), format.getVertexSize());
                 return shader;
             }
-            var result = (RigidPartMesh) resident.mesh;
+            var result = (RigidPartMesh) selected;
             if (use == Use.HAND) mesh = result;
             if (uploaded && observer != null) {
                 if (use == Use.HAND) observer.uploaded(true, result.vertexCount());
@@ -222,20 +222,10 @@ public final class ItemSkins {
             drop(batch, leases.remove(batch));
         }
 
-        private void drop(Object batch, @Nullable Resident resident) {
-            if (resident == null) return;
-            if (mesh == resident.mesh) mesh = null;
-            if (--resident.users != 0) return;
-            var batches = SHARED.get(asset);
-            batches.remove(batch);
-            if (batches.isEmpty()) SHARED.remove(asset);
-            vertexBytes -= resident.bytes;
-            try {
-                resident.mesh.close();
-            } catch (Exception error) {
-                // Continue releasing the other host batches even after a driver error.
-                com.mojang.logging.LogUtils.getLogger().warn("Could not release TaCZ replacement mesh", error);
-            }
+        private void drop(Object batch, @Nullable RenderAssets<Layout, AutoCloseable>.Instance<Void> lease) {
+            if (lease == null) return;
+            if (mesh == lease.gpu()) mesh = null;
+            lease.close();
         }
 
         private void releaseMeshes() {
@@ -312,6 +302,7 @@ public final class ItemSkins {
                 MODELS.values().forEach(DisplayModel::close);
             } finally {
                 MODELS.clear();
+                DisplayModel.RESIDENT.invalidate(false);
                 TEXTURES.disconnect();
             }
         }
@@ -320,6 +311,8 @@ public final class ItemSkins {
                 new dev.engine_room.flywheel.api.skin.SkinTextures();
 
         static void register() {
+            // Link the companion resource API before negotiating the session channel.
+            DisplayModel.RESIDENT.bytes();
             dev.engine_room.flywheel.api.skin.ClientSkins.register(ADAPTER, new Bridge());
         }
 

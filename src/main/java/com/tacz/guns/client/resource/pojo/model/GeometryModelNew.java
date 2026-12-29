@@ -1,5 +1,9 @@
 package com.tacz.guns.client.resource.pojo.model;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
 import com.google.gson.annotations.SerializedName;
 
 import javax.annotation.Nullable;
@@ -35,5 +39,17 @@ public class GeometryModelNew {
             });
         }
         return this;
+    }
+
+    void writeProduct(DataOutputStream out) throws IOException {
+        ModelBinary.optional(out, description, Description::writeProduct);
+        ModelBinary.list(out, bones, BonesItem::writeProduct);
+    }
+
+    static GeometryModelNew readProduct(DataInputStream in) throws IOException {
+        var result = new GeometryModelNew();
+        result.description = ModelBinary.optional(in, Description::readProduct);
+        result.bones = ModelBinary.list(in, BonesItem::readProduct);
+        return result;
     }
 }

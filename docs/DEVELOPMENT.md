@@ -8,7 +8,7 @@
 
 - **JDK 25**（Minecraft 26.1.2 / NeoForge 官方要求）
 - Gradle Wrapper 9.2.1（仓库自带，勿升级）
-- 编译需要包含 `dev.engine_room.flywheel.backend.item.RigidPartMesh` 和 `dev.engine_room.flywheel.api.skin.ItemSkinInstance` 的配套 Flywheel JAR
+- 编译需要包含 `dev.engine_room.flywheel.backend.item.RigidPartMesh`、`dev.engine_room.flywheel.api.skin.ItemSkinInstance`、`PackIndex`、`RenderAssets` 与 `ServerAssetPacks` 的配套 Flywheel-AIC JAR
   （`compileOnly`）。先在配套仓库执行 `./gradlew :flywheel-neoforge:jar`。
   本仓库默认读取 `../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar`，
   也可给下列命令追加 `-PflywheelJar=/path/to/flywheel-neoforge-1.0.7-mc26.1.jar`。
@@ -20,6 +20,8 @@
 ./gradlew runClient -PwithFlywheel    # 将配套 JAR 加入开发运行环境
 ./gradlew runServer    # 专用服务端（无 GUI 环境的冒烟手段）
 ```
+
+[本机几何缓存与服务器外观输入](records/FLYWHEEL_ASSETS_26_1_2.md)说明可缓存的来源、预热、运行时保留的数据和撤权边界。使用 `runProbe` 可同时检查新旧 Bedrock 模型的镜像、逐面 UV 和错误处理。配套服务端通过当前启用的数据包发现外观。服务端模组无需安装 Iris、Sodium 或 Colorwheel。
 
 默认跳过 Minecraft 源码重编译。需要挂载反编译源码时加 `-PwithMinecraftSources`。
 

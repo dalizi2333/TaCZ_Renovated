@@ -1,5 +1,9 @@
 package com.tacz.guns.client.resource.pojo.model;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+
 import com.google.common.collect.Lists;
 import com.google.gson.*;
 import com.google.gson.annotations.Expose;
@@ -112,5 +116,31 @@ public class CubesItem {
             }
             return cube;
         }
+    }
+
+    void writeProduct(DataOutputStream out) throws IOException {
+        ModelBinary.vector(out, uv);
+        ModelBinary.optional(out, faceUv, FaceUVsItem::writeProduct);
+        out.writeBoolean(mirror);
+        out.writeBoolean(hasMirror);
+        out.writeFloat(inflate);
+        ModelBinary.vector(out, size);
+        ModelBinary.vector(out, origin);
+        ModelBinary.vector(out, rotation);
+        ModelBinary.vector(out, pivot);
+    }
+
+    static CubesItem readProduct(DataInputStream in) throws IOException {
+        var result = new CubesItem();
+        result.uv = ModelBinary.vector(in);
+        result.faceUv = ModelBinary.optional(in, FaceUVsItem::readProduct);
+        result.mirror = in.readBoolean();
+        result.hasMirror = in.readBoolean();
+        result.inflate = in.readFloat();
+        result.size = ModelBinary.vector(in);
+        result.origin = ModelBinary.vector(in);
+        result.rotation = ModelBinary.vector(in);
+        result.pivot = ModelBinary.vector(in);
+        return result;
     }
 }

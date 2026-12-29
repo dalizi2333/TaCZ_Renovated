@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -42,6 +43,14 @@ public final class PolyMeshSupport {
         return Minecraft.getInstance().getResourceManager().getResource(toGeoPath(modelId)).isPresent();
     }
 
+    // The effective Bedrock reload listener publishes this alongside its cuboid products.
+    // Non-local and unsupported packs continue to use the original parser.
+    private static volatile Function<Identifier, Map<String, List<PolyMesh>>> compiled = ignored -> null;
+
+    public static void setCompiled(Function<Identifier, Map<String, List<PolyMesh>>> lookup) {
+        compiled = lookup;
+    }
+
     private static final Map<Identifier, Map<String, List<PolyMesh>>> PARSE_CACHE = new ConcurrentHashMap<>();
     private static final Set<Identifier> LOGGED_GEO = ConcurrentHashMap.newKeySet();
 
@@ -57,7 +66,9 @@ public final class PolyMeshSupport {
 
     @Nullable
     public static PolyMeshModel load(Identifier geoPath, Supplier<List<IPolyMeshBone>> rootChildren) {
-        Map<String, List<PolyMesh>> meshMap = PARSE_CACHE.get(geoPath);
+        Map<String, List<PolyMesh>> meshMap = compiled.apply(geoPath);
+        if (meshMap != null) return new PolyMeshModel(dummyRoot(rootChildren), meshMap);
+        meshMap = PARSE_CACHE.get(geoPath);
         if (meshMap == null) {
             meshMap = parseMeshMap(geoPath);
             if (meshMap == null) {

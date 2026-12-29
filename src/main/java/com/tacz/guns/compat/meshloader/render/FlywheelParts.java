@@ -19,6 +19,7 @@ import com.tacz.guns.compat.meshloader.core.PolyMesh;
 import com.tacz.guns.compat.meshloader.core.PolyMeshModel;
 import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.BakedBone;
 import com.tacz.guns.compat.meshloader.render.PolyMeshGpuRenderer.DrawEntry;
+import dev.engine_room.flywheel.api.asset.RenderAssets;
 import dev.engine_room.flywheel.backend.item.RigidPartMesh;
 import dev.engine_room.flywheel.lib.internal.FlwLibLink;
 import org.joml.Matrix4f;
@@ -42,6 +43,13 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
     private static final Vector4f WHITE = new Vector4f(1);
     private static final Vector3f ZERO = new Vector3f();
     private static final Matrix4f IDENTITY = new Matrix4f();
+    // A hand and world group may share only the exact same ordered columns and baked light.
+    // No CPU columns, model or matrix stack are owned by the static upload key.
+    private record Part(List<Object> columns, int light) {}
+    private static final RenderAssets<List<Part>, RigidPartMesh> LOCAL =
+            new RenderAssets<>(128L << 20, RigidPartMesh::close);
+
+    private final RenderAssets<List<Part>, RigidPartMesh>.Instance<Void> lease;
     private final RigidPartMesh mesh;
     private final Matrix4fc[] matrices;
     private boolean unavailable;
@@ -49,10 +57,11 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
     private final String[] names;
     private final int[] lights;
 
-    private FlywheelParts(RigidPartMesh mesh, String[] names, int[] lights) {
+    private FlywheelParts(RenderAssets<List<Part>, RigidPartMesh>.Instance<Void> lease, String[] names, int[] lights) {
+        this.lease = lease;
         this.names = names;
         this.lights = lights;
-        this.mesh = mesh;
+        this.mesh = lease.gpu();
         matrices = new Matrix4fc[names.length];
     }
 
@@ -71,30 +80,35 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
                 || order.stream().distinct().count() != count || !RigidPartMesh.supported()) return null;
 
         int[] sizes = new int[count];
-        for (int i = 0; i < count; i++) {
-            for (PolyMesh source : sources.get(order.get(i))) {
-                sizes[i] = Math.addExact(sizes[i], source.getVertexCount());
-            }
-        }
         int[] lights = new int[count];
-        var mesh = new RigidPartMesh(sizes, (slot, builder) -> {
-            String name = order.get(slot);
-            int key = model.isIlluminatedBone(name) ? PolyRenderPolicy.illuminatedLight(light) : light;
-            lights[slot] = key;
-            for (PolyMesh source : sources.get(name)) source.writeRaw(builder, key);
-        });
+        var layout = new ArrayList<Part>(count);
+        long vertices = 0;
+        for (int i = 0; i < count; i++) {
+            String name = order.get(i);
+            var columns = sources.get(name);
+            for (PolyMesh source : columns) sizes[i] = Math.addExact(sizes[i], source.getVertexCount());
+            vertices += sizes[i];
+            lights[i] = model.isIlluminatedBone(name) ? PolyRenderPolicy.illuminatedLight(light) : light;
+            layout.add(new Part(columns.stream().map(PolyMesh::uploadKey).toList(), lights[i]));
+        }
+        long bytes = Math.multiplyExact(vertices, DefaultVertexFormat.ENTITY.getVertexSize());
+        var lease = LOCAL.acquire(List.copyOf(layout), bytes, () -> new RigidPartMesh(sizes, (slot, builder) -> {
+            for (PolyMesh source : sources.get(order.get(slot))) source.writeRaw(builder, lights[slot]);
+        }));
+        if (lease == null) return null;
         try {
-            var batch = new FlywheelParts(mesh, order.toArray(String[]::new), lights);
+            var mesh = lease.gpu();
+            var batch = new FlywheelParts(lease, order.toArray(String[]::new), lights);
             for (int i = 0; i < count; i++) {
                 output.put(order.get(i), new BakedBone(mesh.vertexBuffer(), VertexFormat.Mode.QUADS.indexCount(sizes[i]),
                         DefaultVertexFormat.ENTITY, batch, mesh.firstVertex(i)));
             }
-            if (!world && PolyMeshGpuRenderer.observer != null)
+            if (!world && lease.uploaded() && PolyMeshGpuRenderer.observer != null)
                 PolyMeshGpuRenderer.observer.uploaded(true, mesh.vertexCount());
-            LOG.debug("Uploaded {} {} parts, {} vertices", count, world ? "world" : "hand", mesh.vertexCount());
+            LOG.debug("{} {} {} parts, {} vertices", lease.uploaded() ? "Uploaded" : "Reused", count, world ? "world" : "hand", mesh.vertexCount());
             return batch;
         } catch (RuntimeException | Error error) {
-            mesh.close();
+            lease.close();
             throw error;
         }
     }
@@ -320,6 +334,6 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
     @Override
     public void close() {
         com.tacz.guns.client.renderer.item.ItemSkins.releaseBatch(binding);
-        mesh.close();
+        lease.close();
     }
 }

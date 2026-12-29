@@ -67,6 +67,11 @@ public class LazyJsonDataManager<T> extends SimplePreparableReloadListener<LazyJ
     @Override
     protected PreparedResult<T> prepare(ResourceManager pResourceManager, ProfilerFiller pProfiler) {
         Map<Identifier, Identifier> scannedResources = ResourceScanner.scanDirectoryResources(pResourceManager, fileToIdConverter);
+        return prepareEntries(pResourceManager, scannedResources);
+    }
+
+    protected final PreparedResult<T> prepareEntries(ResourceManager pResourceManager,
+                                                       Map<Identifier, Identifier> scannedResources) {
         Map<Identifier, PreparedEntry<T>> preparedEntries = Maps.newHashMapWithExpectedSize(scannedResources.size());
         for (Map.Entry<Identifier, Identifier> entry : scannedResources.entrySet()) {
             Identifier id = entry.getKey();
@@ -93,6 +98,7 @@ public class LazyJsonDataManager<T> extends SimplePreparableReloadListener<LazyJ
         failedData.clear();
         allResourceIds.clear();
         allResourceIds.addAll(pObject.allResourceIds());
+        pObject.install().run();
         for (Map.Entry<Identifier, PreparedEntry<T>> entry : pObject.entries().entrySet()) {
             Identifier id = entry.getKey();
             PreparedEntry<T> preparedEntry = entry.getValue();
@@ -243,6 +249,9 @@ public class LazyJsonDataManager<T> extends SimplePreparableReloadListener<LazyJ
     }
 
     protected record PreparedResult<T>(Map<Identifier, PreparedEntry<T>> entries,
-                                       Set<Identifier> allResourceIds) {
+                                       Set<Identifier> allResourceIds, Runnable install) {
+        protected PreparedResult(Map<Identifier, PreparedEntry<T>> entries, Set<Identifier> allResourceIds) {
+            this(entries, allResourceIds, () -> {});
+        }
     }
 }

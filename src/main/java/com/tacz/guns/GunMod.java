@@ -36,6 +36,13 @@ public class GunMod {
 
     public GunMod(IEventBus modEventBus, ModContainer modContainer) {
         container = modContainer;
+        if (net.neoforged.fml.ModList.get().isLoaded("flywheel")) {
+            try {
+                com.tacz.guns.compat.meshloader.core.ServerSkinCompiler.install();
+            } catch (NoClassDefFoundError | NoSuchMethodError olderFlywheel) {
+                LOGGER.info("Server display compilation is unavailable on this Flywheel build");
+            }
+        }
         modContainer.registerConfig(ModConfig.Type.STARTUP, PreLoadConfig.spec, "tacz-pre.toml");
         modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.spec);
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.spec);
