@@ -73,6 +73,8 @@ dependencies {
 `-IrisFixture <测试目录>`。该目录的 `mods` 放 Iris 和 Sodium，`shaderpacks` 放一份兼容的光影包。仅 A 安装光影。
 前一条命令还会复测[丢枪与拾取](records/FLYWHEEL_PICKUP_26_1_2.md)。查看两端的 `IRIS_MOVE_PASS` 和 `IRIS_TRANSFER`，区分原枪回退、空白帧、拾取动画和手持重叠。
 
+在第一组参数中加入 `-Refit -Optics` 可复测[改装菜单、物品栏闪光和四倍镜](records/FLYWHEEL_S3_26_1_2.md)。需要可交互的双窗口，A 需要捕获鼠标。使用 Flywheel-AIC 的 `make-mare.mjs <输出.fwskin> --pbr` 制作 FWS2，配套适配器会在登录时声明能力。光影包启用 LabPBR 后加 `-RequirePbrSamplers` 核对实际程序绑定。省略 `-IrisFixture` 和 `-RequirePbrSamplers` 可复测普通合批与目镜裁剪。
+
 服务端首次加载和数据包重载时，`CommonAssetsManager` 在 `DefaultDataComponentsBoundEvent`
 的 `SERVER_DATA_LOAD` 分支初始化配方结果。客户端 F3 + T 仅重载资源包，无法覆盖
 [组件绑定时序](records/COMPONENT_BINDING_26_1_2.md)。

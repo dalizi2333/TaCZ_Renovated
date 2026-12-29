@@ -369,7 +369,8 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             }
             // GUI 特殊渲染
             if (transformType == GUI) {
-                renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, ItemSkins.texture(stack, gunIndex.getSlotTexture(), true));
+                renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay,
+                        ItemSkins.texture(stack, gunIndex.getSlotTexture(), true), stack.hasFoil());
                 return;
             }
             // 剩下的渲染
@@ -384,7 +385,7 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
                 gunTexture = lodModel.getRight();
             }
             if (gunModel == null) {
-                renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, gunIndex.getSlotTexture());
+                renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, gunIndex.getSlotTexture(), false);
                 return;
             }
             // 移动到模型原点
@@ -411,15 +412,16 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             gunModel.submit(poseStack, stack, transformType, collector, renderType, gunTexture, pPackedLight, pPackedOverlay);
         }, () -> {
             // 没有这个 gunID，渲染个错误材质提醒别人
-            renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, MissingTextureAtlasSprite.getLocation());
+            renderSlotTexture(poseStack, collector, pPackedLight, pPackedOverlay, MissingTextureAtlasSprite.getLocation(), false);
         });
         poseStack.popPose();
     }
 
-    private static void renderSlotTexture(PoseStack poseStack, SubmitNodeCollector collector, int packedLight, int packedOverlay, Identifier texture) {
+    private static void renderSlotTexture(PoseStack poseStack, SubmitNodeCollector collector, int packedLight,
+                                          int packedOverlay, Identifier texture, boolean foil) {
         poseStack.translate(0.5, 1.5, 0.5);
         poseStack.mulPose(Axis.ZN.rotationDegrees(180));
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(texture), (pose, buffer) -> {
+        SubmitNodeCollector.CustomGeometryRenderer icon = (pose, buffer) -> {
             // 26.2: 必须使用回调参数 pose（= 提交那一刻 poseStack.last().copy() 的快照），
             // 而不是外层 poseStack —— 回调执行时它早已被 popPose/复用，
             // 结果就是图标被画到错误位置（物品栏一片空白）。
@@ -427,7 +429,14 @@ public class GunItemRendererWrapper extends AnimateGeoItemRenderer<BedrockGunMod
             tacz$snapshotPose.last().pose().set(pose.pose());
             tacz$snapshotPose.last().normal().set(pose.normal());
             SLOT_GUN_MODEL.renderToBuffer(tacz$snapshotPose, buffer, packedLight, packedOverlay, 1.0F, 1.0F, 1.0F, 1.0F);
-        });
+        };
+        var type = RenderTypes.entityTranslucent(texture);
+        collector.submitCustomGeometry(poseStack, type, icon);
+        if (foil) {
+            // Replay just the flat icon. The vanilla EQUAL depth test clips glint to visible texels.
+            collector.order(1).submitCustomGeometry(poseStack,
+                    net.minecraft.client.renderer.feature.ItemFeatureRenderer.getFoilRenderType(type, true), icon);
+        }
     }
 
     private static void applyPositioningTransform(ItemDisplayContext transformType, TransformScale scale, BedrockGunModel model,

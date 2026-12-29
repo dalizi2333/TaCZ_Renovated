@@ -145,6 +145,10 @@ public final class TaczDynamicItemModel implements ItemModel {
         if (stack.hasFoil()) {
             layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);
             state.setAnimated();
+            // A static icon and its animated overlay must not share a GuiItemAtlas slot.
+            if (displayContext == ItemDisplayContext.GUI) {
+                state.appendModelIdentityElement(ItemStackRenderState.FoilType.STANDARD);
+            }
         }
 
         RenderArgument argument = new RenderArgument(stack.copy(), displayContext);

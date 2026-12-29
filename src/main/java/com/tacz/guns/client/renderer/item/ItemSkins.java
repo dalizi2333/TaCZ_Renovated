@@ -262,6 +262,21 @@ public final class ItemSkins {
 
         private static final InstanceTarget INSTANCE = dev.engine_room.flywheel.api.skin.ItemSkinInstance::target;
 
+        // Keep FWS1 working with earlier Flywheel builds. Probe the new method once at registration.
+        private static final boolean MATERIALS = supportsMaterials();
+
+        private static boolean supportsMaterials() {
+            try {
+                dev.engine_room.flywheel.api.skin.SkinTextures.class.getDeclaredMethod("installItem",
+                        dev.engine_room.flywheel.api.skin.SkinUpdate.class, SkinAsset.class);
+                return true;
+            } catch (NoSuchMethodException ignored) {
+                return false;
+            }
+        }
+
+        @Override public boolean supportsItemMaterials() { return MATERIALS; }
+
         static Identifier target(ItemStack stack, Identifier content) {
             Identifier marked = INSTANCE.resolve(stack, ADAPTER, content);
             return marked == null ? content : marked;
@@ -282,7 +297,8 @@ public final class ItemSkins {
         @Override
         public void replaceModel(dev.engine_room.flywheel.api.skin.SkinUpdate update,
                                  dev.engine_room.flywheel.api.skin.SkinAsset asset) {
-            TEXTURES.replace(update);
+            if (MATERIALS) TEXTURES.installItem(update, asset);
+            else TEXTURES.replace(update);
             var texture = TEXTURES.get(update.target()).base();
             var old = MODELS.get(update.target());
             if (old != null && !old.closed && old.asset == asset && old.texture == texture) return;

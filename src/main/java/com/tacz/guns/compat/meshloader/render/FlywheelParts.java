@@ -1,6 +1,7 @@
 package com.tacz.guns.compat.meshloader.render;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
@@ -10,6 +11,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.tacz.guns.compat.meshloader.config.PolyRenderPolicy;
 import com.tacz.guns.client.renderer.item.ItemSkins;
+import com.tacz.guns.client.render.scope.ScopeDepthCopyState;
+import com.tacz.guns.client.render.scope.ScopePipRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import com.tacz.guns.compat.meshloader.core.PolyMesh;
@@ -98,8 +101,10 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
 
     @Override
     public boolean draw(List<DrawEntry> entries, int frame, GpuTextureView color, GpuTextureView depth,
-                        GpuTextureView texture, GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest) {
+                        GpuTextureView texture, GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest,
+                        boolean apertureClip) {
         if (unavailable || entries.size() != matrices.length || depth == null) return false;
+        if (apertureClip && Aperture.PIPELINE == null) return false;
         var world = entries.getFirst().world();
         var target = net.minecraft.client.Minecraft.getInstance().getMainRenderTarget();
         if (world == null) {
@@ -138,7 +143,7 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
         boolean drawn;
         try {
             drawn = submit(selected, matrices, frame, color, depth, texture, lightmap, linear, nearest,
-                    world == null ? "Flywheel rigid hand" : "Flywheel rigid world");
+                    world == null ? "Flywheel rigid hand" : "Flywheel rigid world", apertureClip);
         } finally {
             Arrays.fill(matrices, null);
         }
@@ -243,16 +248,35 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
             var samplers = RenderSystem.getSamplerCache();
             unavailable = !submit(replacement, poses, PolyMeshGpuRenderer.currentFrame(), color, depth,
                     texture, lightmap, samplers.getClampToEdge(FilterMode.LINEAR),
-                    samplers.getClampToEdge(FilterMode.NEAREST), "Flywheel workbench");
+                    samplers.getClampToEdge(FilterMode.NEAREST), "Flywheel workbench", false);
             return !unavailable;
         }
 
         @Override public void close() { ItemSkins.releaseBatch(binding); }
     }
 
+    // Only used for vanilla first person. Iris injects the same comparison into its hand program.
+    private static final class Aperture {
+        static final RenderPipeline PIPELINE = create();
+
+        private static RenderPipeline create() {
+            try {
+                return RigidPartMesh.cutoutBuilder(Identifier.parse("tacz:pipeline/flywheel_scope_clip"),
+                                Identifier.parse("tacz:core/mesh_entity_scope_clip"))
+                        .withSampler(ScopeDepthCopyState.MASK_WORLD_SAMPLER_UNIFORM)
+                        .withSampler(ScopeDepthCopyState.APERTURE_SAMPLER_UNIFORM)
+                        .build();
+            } catch (NoSuchMethodError olderFlywheel) {
+                LOG.warn("Flywheel has no cutout material variant. Using TaCZ's original scope pipeline.");
+                return null;
+            }
+        }
+    }
+
     private static boolean submit(RigidPartMesh selected, Matrix4fc[] matrices, int frame,
                                   GpuTextureView color, GpuTextureView depth, GpuTextureView texture,
-                                  GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest, String label) {
+                                  GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest, String label,
+                                  boolean apertureClip) {
         var indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
         GpuBufferSlice palette;
         GpuBufferSlice transforms;
@@ -267,12 +291,21 @@ final class FlywheelParts implements PolyMeshGpuRenderer.HandBatch {
             return false;
         }
 
+        // Resolve live depth views before opening the render pass. A missing pair keeps the
+        // granted model and uses ordinary cutout rendering for this draw.
+        var worldView = apertureClip ? ScopePipRenderState.worldDepthViewFor(ScopeDepthCopyState.worldDepthTarget()) : null;
+        var lensView = apertureClip ? ScopePipRenderState.apertureDepthViewFor(ScopeDepthCopyState.apertureDepthTarget()) : null;
+        boolean clip = worldView != null && lensView != null;
         // Once submitted, propagate errors to TML's existing session guard. Never replay a partial pass.
         var encoder = RenderSystem.getDevice().createCommandEncoder();
         try (var pass = encoder.createRenderPass(() -> label,
                 color, OptionalInt.empty(),
                 depth, OptionalDouble.empty())) {
-            pass.setPipeline(RigidPartMesh.pipeline());
+            pass.setPipeline(clip ? Aperture.PIPELINE : RigidPartMesh.pipeline());
+            if (clip) {
+                pass.bindTexture(ScopeDepthCopyState.MASK_WORLD_SAMPLER_UNIFORM, worldView, nearest);
+                pass.bindTexture(ScopeDepthCopyState.APERTURE_SAMPLER_UNIFORM, lensView, nearest);
+            }
             var scissor = RenderSystem.getScissorStateForRenderTypeDraws();
             if (scissor.enabled()) pass.enableScissor(scissor.x(), scissor.y(), scissor.width(), scissor.height());
             RenderSystem.bindDefaultUniforms(pass);

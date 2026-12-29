@@ -162,7 +162,8 @@ public final class PolyMeshGpuRenderer {
     // Do not place Flywheel types in descriptors loaded by a standalone client.
     interface HandBatch {
         boolean draw(List<DrawEntry> entries, int frame, GpuTextureView color, GpuTextureView depth,
-                     GpuTextureView texture, GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest);
+                     GpuTextureView texture, GpuTextureView lightmap, GpuSampler linear, GpuSampler nearest,
+                     boolean apertureClip);
         void close();
     }
     private static final java.util.Set<HandBatch> batches = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
@@ -1028,8 +1029,9 @@ public final class PolyMeshGpuRenderer {
     public static void renderBeforeHandTranslucency() {
         if (!translucentHand || HAND_DRAWS.isEmpty()) return;
         if (IrisCompat.isUsingRenderPack() ? !IrisCompat.isRenderingSolidHandPass() : !inHandPass) return;
-        if (ScopePipRerender.isInsideScopeLevelRender()
-                || (ScopeDepthCopyState.hasMaskCycleThisFrame() && ScopeRenderTypes.magnificationSupportsLensClip())) return;
+        // The solid dispatcher has already populated the ocular depth pair. Consume it now,
+        // before the translucent glass, with the same mask used by the other hand layers.
+        if (ScopePipRerender.isInsideScopeLevelRender()) return;
         renderAtHandFlush();
     }
 
@@ -1199,16 +1201,17 @@ public final class PolyMeshGpuRenderer {
         // resident buffer and TML draws its individual vertex intervals in the original order.
         HandBatch group = drawable.getFirst().bone().batch;
         var world = drawable.getFirst().world();
-        if (group != null && !irisFlush && (!worldPass || world != null && !isInsideScopeLevelRender())
-                && !apertureClip && lit && !formatChanged
+        // Both world projections submit fresh entries. They can share the immutable VBO, never the pose slice.
+        if (group != null && !irisFlush && (!worldPass || world != null)
+                && lit && !formatChanged
                 && (observer == null || !observer.forceRanges())) {
             var view = resolveTextureView(drawable.getFirst().texture());
             if (view != null && group.draw(drawable, frameId, colorView, depthView, view, lightmapView,
-                    linearSampler, nearestSampler)) return;
+                    linearSampler, nearestSampler, apertureClip)) return;
         }
         var layout = drawable.getFirst().bone().shaderLayout;
-        boolean shaderReplacement = irisFlush && layout != null && lit && !formatChanged && !apertureClip
-                && (!worldPass || world != null && !isInsideScopeLevelRender())
+        boolean shaderReplacement = irisFlush && layout != null && lit && !formatChanged
+                && (!worldPass || world != null)
                 && layout.replace(drawable, passFormat);
         Matrix4f flushMv = new Matrix4f(RenderSystem.getModelViewMatrix());
 
