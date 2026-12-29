@@ -11,7 +11,7 @@
 
 > **非官方社区移植，不是 TaCZ 官方发布，也未获 TACZ Dev Team 审核或背书。**
 
-本分支把 `tacz` 与 `tacz_aic` 放在同一个模组里。安装此版本时，客户端和专服都要单独安装 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC)（`flywheel_aic` 版本 `[1.0.7.1,1.1)`）。官方 Flywheel 不提供扩展 ID。请移除另一份 TaCZ。Iris、Sodium、官方 Colorwheel 属于客户端可选项。
+本分支把 `tacz` 与 `tacz_aic` 放在同一个模组里。安装此版本时，客户端和专服都要单独安装 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC)（`flywheel_aic` 版本 `[1.0.7.1,1.1)`）。官方 Flywheel 不提供扩展 ID。请移除另一份 TaCZ。Iris、Sodium、官方 Colorwheel 属于客户端可选项。第三人称持枪、瞄准、射击和换弹可选装官方 PAL，详见[与 YSM-AIC 的动作联调](docs/records/FLYWHEEL_ACTIONS_26_1_2.md)。
 
 本仓库把 TaCZ 移植到 **Minecraft 26.1.2 NeoForge**。游戏语义来自姊妹项目
 [TaCZ Refabricated Unofficial](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial)

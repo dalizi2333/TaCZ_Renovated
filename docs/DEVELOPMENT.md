@@ -81,6 +81,10 @@ dependencies {
 的 `SERVER_DATA_LOAD` 分支初始化配方结果。客户端 F3 + T 仅重载资源包，无法覆盖
 [组件绑定时序](records/COMPONENT_BINDING_26_1_2.md)。
 
+### 玩家动作联调
+
+[动作测试](records/FLYWHEEL_ACTIONS_26_1_2.md)由 Flywheel-AIC 独立验证工程运行。可选 PAL 只需放入测试客户端。测试 Better Combat 时按其双端依赖安装。普通构建不包含测试探针和可选模组。
+
 ### Lua 脚本环境回归
 
 有 Python 3 与 JDK 25 时，可不启动 Minecraft、不下载 Gradle 依赖执行：

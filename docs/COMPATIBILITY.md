@@ -30,7 +30,7 @@
 | Mod | 状态 | 验证版本 | 说明 |
 |---|---|---|---|
 | Cloth Config | ✅ 可用 | 26.1.154 | 图形配置界面（T 键 / Mods 菜单）。缺席时 T 键给下载链接，Mods 页显示提示屏 |
-| Player Animation Library | ✅ 可用 | 1.2.5+26.1 | 第三人称持枪/换弹动画 |
+| Player Animation Library | 客户端可选 | 上游使用 1.2.5+26.1，本分支实测 1.3.1+mc.26.x | [第三人称持枪、瞄准、射击与换弹](records/FLYWHEEL_ACTIONS_26_1_2.md)，可与 YSM-AIC 一起使用 |
 | Controllable | ✅ 可用 | 0.26.0 | 手柄开火/瞄准/换弹按键 |
 | Shoulder Surfing Reloaded | ✅ 可用 | 5.0.10 | 越肩视角插件与准星 |
 | Iris | ✅ 可用 | — | 光影下的瞄具与第一人称渲染（反射接入，不装则不加载） |

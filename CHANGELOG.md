@@ -5,6 +5,7 @@
 
 ## 1.2.0+neoforge.26.1.2.R1-hotfix — 2026-12-27
 
+- **联调记录** 增加官方 PAL 与 YSM-AIC 的[动作验证](docs/records/FLYWHEEL_ACTIONS_26_1_2.md)，覆盖本机与旁观玩家。TaCZ 继续驱动原有四层动作。
 - **逐枪外观** 持枪打开 `/tacz_skins` 可以预览带附件的本地外观，按物品实例应用与记忆，也可从服务端授权目录选择。修正离屏预览枪身透明度写入。要求独立安装 `flywheel_aic` 1.0.7.1 至 1.1 之前的版本。[验收记录](docs/records/FLYWHEEL_WARDROBE_26_1_2.md)。
 - **Flywheel-AIC 分支** 集成上游 R1-hotfix。保留 `tacz`，同一 JAR 增加 `tacz_aic`，双端需要独立安装 `flywheel_aic`。TML 迁入上游新包路径。识别 `ysm_aic` 并通过单次手臂提交确认绘制权。[构建及验收记录](docs/records/FLYWHEEL_INSTALL_26_1_2.md)。
 - **展示柜**：上锁/解锁手势对齐官方 1.2.0-hotfix2，改为潜行 + 主手空手（`GunDisplayCaseBlock` / `DisplayRackInteractions`），主手持物或副手交互保持原版行为；补齐首轮 `R1-hotfix` 遗漏的官方 Java 修复并撤回旧 Release/tag 同版本重发。
