@@ -4,6 +4,8 @@
 因此枪包的 `tacz >= 1.1.8` 依赖检查照常通过（**禁止**改用 `-`，那是 pre-release，会静默不满足 `>=1.1.8`）。
 
 ## 1.2.0+neoforge.26.1.2.R1-hotfix — 2026-12-27
+
+- **Flywheel-AIC 分支** 集成上游 R1-hotfix。保留 `tacz`，同一 JAR 增加 `tacz_aic`，双端需要独立安装 `flywheel_aic`。TML 迁入上游新包路径。识别 `ysm_aic` 并通过单次手臂提交确认绘制权。[构建及验收记录](docs/records/FLYWHEEL_INSTALL_26_1_2.md)。
 - **展示柜**：上锁/解锁手势对齐官方 1.2.0-hotfix2，改为潜行 + 主手空手（`GunDisplayCaseBlock` / `DisplayRackInteractions`），主手持物或副手交互保持原版行为；补齐首轮 `R1-hotfix` 遗漏的官方 Java 修复并撤回旧 Release/tag 同版本重发。
 
 - **安全**：同步 PR #92 的 `ScriptManager` Lua 脚本沙箱修复（禁止 `require` 加载任意 Java 类，移除 `load`/`loadfile`/`dofile`/`package`，单个脚本出错不影响其余脚本加载，附 `ScriptManagerTest`）。

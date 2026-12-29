@@ -8,9 +8,9 @@
 
 ## 提交与释放
 
-[模型提交](../../src/main/java/com/tacz/guns/compat/meshloader/model/TaczPolyMeshGunModel.java)为每次绘制创建独立的 `WorldSubmission`。它携带显示上下文和 `ItemSkins.displayKey(stack)`，不保存物品栈。[世界队列](../../src/main/java/com/tacz/guns/compat/meshloader/render/PolyMeshGpuRenderer.java)在按纹理排序前按提交对象身份切分。即使相邻两把枪使用同一模型、纹理、实例键或光照，也不会把一把枪的部分骨骼补进另一把。
+[模型提交](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/model/TaczPolyMeshGunModel.java)为每次绘制创建独立的 `WorldSubmission`。它携带显示上下文和 `ItemSkins.displayKey(stack)`，不保存物品栈。[世界队列](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/PolyMeshGpuRenderer.java)在按纹理排序前按提交对象身份切分。即使相邻两把枪使用同一模型、纹理、实例键或光照，也不会把一把枪的部分骨骼补进另一把。
 
-[FlywheelParts](../../src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java)检查批次、骨骼顶点区间、纹理和目标后才准备骨骼矩阵。世界绘制沿用主目标的颜色和深度，不清屏。若整组无法接管，TaCZ 可从同一个宿主顶点缓冲按原区间绘制。绘制开始后发生错误不重放该组。
+[FlywheelParts](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java)检查批次、骨骼顶点区间、纹理和目标后才准备骨骼矩阵。世界绘制沿用主目标的颜色和深度，不清屏。若整组无法接管，TaCZ 可从同一个宿主顶点缓冲按原区间绘制。绘制开始后发生错误不重放该组。
 
 [ItemSkins.DisplayModel](../../src/main/java/com/tacz/guns/client/renderer/item/ItemSkins.java)分别保存第一人称和世界网格。世界网格依附于各宿主批次的量化光照缓存，`MeshGpuLightCacheSize` 默认每模型 4 档。缓存命中复用顶点缓冲，姿态仍按组更新。已有提交引用的宿主批次被逐出后，在下一帧连同对应替换网格释放。替换、撤权、资源重载和退出都会关闭有关网格。
 

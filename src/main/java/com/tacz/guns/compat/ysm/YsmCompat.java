@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 /**
- * YSM（Yes Steve Model，mod id {@code yes_steve_model}）适配门面。
+ * YSM（{@code ysm_aic}，另识别旧版 {@code yes_steve_model}）适配门面。
  *
  * <h2>这个类解决什么问题</h2>
  * <p>YSM 的玩家模型自带骨骼定位点（{@code tac_pistol} / {@code tac_rifle}）与 molang 变量
@@ -57,7 +57,7 @@ import java.util.Optional;
  *
  * <h2>边界</h2>
  * <p>本类只做「读状态 + 渲染归属握手」，不改枪械逻辑、不发网络包、不写 YSM 的任何数据。
- * NeoForge 26.3 尚未与 YSM 联调，见 {@code docs/YSM_COMPAT.md}。</p>
+ * 在 26.1.2，YSM-AIC 可接手单只手臂。枪、附件及弹药逻辑仍归 TaCZ。</p>
  *
  * <p>NeoForge 适配差异：Fabric 侧 {@code FabricLoader.getInstance().isModLoaded} 换成
  * {@code ModList.get().isLoaded}；{@code @Environment(EnvType.CLIENT)} 换成运行时
@@ -66,6 +66,7 @@ import java.util.Optional;
 public final class YsmCompat {
     /** YSM 在 Fabric/NeoForge 上的 mod id（ModernYSM {@code fabric.mod.json} / {@code neoforge.mods.toml}）。 */
     public static final String MOD_ID = "yes_steve_model";
+    public static final String AIC_MOD_ID = "ysm_aic";
 
     /** 1.20.1 YSM 的 molang 变量名，供文档/自检脚本引用，避免两边写错字符串。 */
     public static final String VAR_HOLD_GUN = "tac_hold_gun";
@@ -87,7 +88,7 @@ public final class YsmCompat {
 
     /** YSM 是否装了（只看 mod 是否存在，不看开关）。 */
     public static boolean isModPresent() {
-        return ModList.get().isLoaded(MOD_ID);
+        return ModList.get().isLoaded(AIC_MOD_ID) || ModList.get().isLoaded(MOD_ID);
     }
 
     /**

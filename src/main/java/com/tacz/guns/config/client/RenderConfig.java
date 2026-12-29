@@ -729,7 +729,7 @@ public class RenderConfig {
         BLOCK_ENTITY_TRANSLUCENT = builder.define("EnableBlockEntityTranslucent", false);
 
         YSM_COMPAT = builder
-                .comment("Respect Yes Steve Model's first-person gun ownership handshake (yes_steve_model).",
+                .comment("Respect YSM-AIC arm ownership and legacy external gun ownership (ysm_aic / yes_steve_model).",
                         "YSM can mark a frame as 'I render this gun myself'; TaCZ then skips its own",
                         "first-person viewmodel submit for that frame, avoiding a duplicate gun.",
                         "Has no effect unless YSM is installed AND it calls the handshake;",

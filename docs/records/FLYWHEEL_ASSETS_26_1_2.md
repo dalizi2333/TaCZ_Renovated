@@ -6,7 +6,7 @@
 
 [ModelBinary](../../src/main/java/com/tacz/guns/client/resource/pojo/model/ModelBinary.java) 只读写明确列出的字段。保留空值、旧版几何、新版几何列表、逐面 UV 和显式镜像标志。宿主的 `deco()` 可修改立方体，故每次获取时从紧凑字段生成独立对象。共享库保留只读的网格列，供后备绘制和改变光照后的重新烘焙使用。编码产物预算按唯一内容计 96 MiB，超出后使用原加载器。这个数字不含解码后的堆、纹理和 GPU 缓冲。
 
-[FlywheelParts](../../src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java) 用有序的来源标记及烘焙光照作为本地布局键。相同布局的顶点上传可复用，每次渲染仍从当前骨骼取矩阵。最后一个引用关闭时释放缓冲。会话替换由 [ItemSkins](../../src/main/java/com/tacz/guns/client/renderer/item/ItemSkins.java) 单独持有，常规网格和 Iris 布局共用 128 MiB 替换顶点预算。受保护的远端数据不进本机索引。仅用于编译的闭包不进入常驻 GPU 键。射击、挂点、配方、动画和常规纹理继续由本模组管理。桌面模型库没有数据库依赖。
+[FlywheelParts](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java) 用有序的来源标记及烘焙光照作为本地布局键。相同布局的顶点上传可复用，每次渲染仍从当前骨骼取矩阵。最后一个引用关闭时释放缓冲。会话替换由 [ItemSkins](../../src/main/java/com/tacz/guns/client/renderer/item/ItemSkins.java) 单独持有，常规网格和 Iris 布局共用 128 MiB 替换顶点预算。受保护的远端数据不进本机索引。仅用于编译的闭包不进入常驻 GPU 键。射击、挂点、配方、动画和常规纹理继续由本模组管理。桌面模型库没有数据库依赖。
 
 ## 服主输入
 

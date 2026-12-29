@@ -7,7 +7,7 @@
 渲染线程用两个对象的引用身份查找网格。
 
 - 配套 Flywheel 在同一连接、同一适配器内复用相同内容的 `SkinAsset`。若旧版交付不同对象，即使内容相同也分别烘焙。
-- [FlywheelParts](../../src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java) 每个宿主批次创建一个 `binding`。它固定部件顺序和烘入顶点的光照值。第一人称与世界、不同模型或不同量化光照档各有自己的批次。
+- [FlywheelParts](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java) 每个宿主批次创建一个 `binding`。它固定部件顺序和烘入顶点的光照值。第一人称与世界、不同模型或不同量化光照档各有自己的批次。
 
 每个目标在首次使用某个批次时取得一份引用。切换手部宿主不会提前关闭另一个宿主的缓冲。更换模型和撤权释放该目标持有的引用。宿主淘汰时由 `ItemSkins.releaseBatch(Object)` 释放该批次的全部引用。最后一个引用释放后移除池项并关闭 `RigidPartMesh`。
 

@@ -9,15 +9,14 @@
 - **JDK 25**（Minecraft 26.1.2 / NeoForge 官方要求）
 - Gradle Wrapper 9.2.1（仓库自带，勿升级）
 - 编译需要包含 `dev.engine_room.flywheel.backend.item.RigidPartMesh`、`dev.engine_room.flywheel.api.skin.ItemSkinInstance`、`PackIndex`、`RenderAssets` 与 `ServerAssetPacks` 的配套 Flywheel-AIC JAR
-  （`compileOnly`）。先在配套仓库执行 `./gradlew :flywheel-neoforge:jar`。
+  （`compileOnly`、`localRuntime` 和 `testRuntimeOnly`，需要 `ArmSubmission`）。禁止内嵌、复制类或打包后端。先在配套仓库执行 `./gradlew :flywheel-neoforge:jar`。
   本仓库默认读取 `../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar`，
   也可给下列命令追加 `-PflywheelJar=/path/to/flywheel-neoforge-1.0.7-mc26.1.jar`。
 - **不要配置 mappings / parchment / Yarn**——26.1+ 游戏本体未混淆，直接读源码。
 
 ```bash
 ./gradlew build        # 产物在 build/libs/
-./gradlew runClient    # 独立 TML 对照
-./gradlew runClient -PwithFlywheel    # 将配套 JAR 加入开发运行环境
+./gradlew runClient    # 自动加载独立的 Flywheel-AIC
 ./gradlew runServer    # 专用服务端（无 GUI 环境的冒烟手段）
 ```
 
@@ -58,12 +57,12 @@ dependencies {
 
 `DisplayModel.prepare` 与 `prepareWorld` 返回借用的网格。相同 `SkinAsset` 对象和相同宿主批次复用一份网格，调用方不得主动关闭。每次绘制应重新查询目标绑定，已撤销的 `DisplayModel` 不再接受网格请求。宿主结束最后一次提交后调用 `ItemSkins.releaseBatch(batch)`。缓存的范围、128 MiB 顶点预算与回退规则见[网格共享记录](records/FLYWHEEL_SHARED_MESH_26_1_2.md)。
 
-只有传入 `-PwithFlywheel` 才会把配套 JAR 加入开发运行环境。安装后可用 JVM 参数
+开发运行环境默认加载配套 JAR。可用 JVM 参数
 `-Dtacz.flywheel.enabled=false` 单独关闭合批。按[手部验收记录](records/FLYWHEEL_HAND_26_1_2.md)
-运行 `./gradlew runProbe` 和 `./gradlew runProbe -PwithFlywheel`，对照测试模型 `fwprobe:gear`
+运行 `./gradlew runProbe -PprobeBackend=tml -PprobeEnabled=false` 和 `./gradlew runProbe`，对照测试模型 `fwprobe:gear`
 在资源重载前后的绘制与上传次数。判据见[探针记录](records/FLYWHEEL_PROBE_26_1_2.md)。
 
-加 `-PwithFlywheel -PprobeSkins=true` 可验证服务端下发基础色与物品栏图标。可选的
+加 `-PprobeSkins=true` 可验证服务端下发基础色与物品栏图标。可选的
 `-PprobeYsmJar=<配套 YSM 开发 JAR 路径>` 会同时验证 YSM 会话版本。图集计数仅用于开发客户端。
 在会话测试中传入 `-PskinPort=<本机端口> -PskinDigest=<小写 SHA-256>` 可独立验证 FWS1 模型替换。
 加 `-PskinAuto=true` 验证配套 Flywheel 的进服下发。模型测试和 YSM 联测分开运行。

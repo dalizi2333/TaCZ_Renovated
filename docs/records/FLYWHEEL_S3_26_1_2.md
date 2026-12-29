@@ -4,8 +4,8 @@
 
 ## 接入范围
 
-- [FlywheelParts](../../src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java) 在开启高倍镜时给刚性部件着色器配上已有的孔外裁剪片元程序。提交前取得这一帧的世界、目镜两张深度视图。若视图不完整，普通合批仍使用授权几何。旧 Flywheel 缺少材质变体接口时让 TaCZ 自行处理瞄具。
-- [PolyMeshGpuRenderer](../../src/main/java/com/tacz/guns/compat/meshloader/render/PolyMeshGpuRenderer.java) 在半透明手部之前提交已完成遮罩的枪身。普通渲染让宽、窄视野共享静态顶点，各自提交当前姿态。Iris 仍按骨骼走扩展顶点格式。镜片、准星、照门和附件属于公开宿主。测试沿用原有的拾取粒子与退回逻辑。
+- [FlywheelParts](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java) 在开启高倍镜时给刚性部件着色器配上已有的孔外裁剪片元程序。提交前取得这一帧的世界、目镜两张深度视图。若视图不完整，普通合批仍使用授权几何。旧 Flywheel 缺少材质变体接口时让 TaCZ 自行处理瞄具。
+- [PolyMeshGpuRenderer](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/PolyMeshGpuRenderer.java) 在半透明手部之前提交已完成遮罩的枪身。普通渲染让宽、窄视野共享静态顶点，各自提交当前姿态。Iris 仍按骨骼走扩展顶点格式。镜片、准星、照门和附件属于公开宿主。测试沿用原有的拾取粒子与退回逻辑。
 - [ItemSkins](../../src/main/java/com/tacz/guns/client/renderer/item/ItemSkins.java) 初始化时检查配套 API。只有完整接收器声明 FWS2，使用同一份资产安装调色板、图标、法线及材质图。普通渲染取底色，光影程序决定 PBR 效果。能力声明与模型授权互相独立。
 - [TaczDynamicItemModel](../../src/main/java/com/tacz/guns/client/renderer/item/TaczDynamicItemModel.java) 给附魔图标增加稳定的模型身份元素。[GunItemRendererWrapper](../../src/main/java/com/tacz/guns/client/renderer/item/GunItemRendererWrapper.java) 将同一平面图标提交给原版闪光层，由等深测试裁去透明区。枪身高模不参与热栏重绘。此改动只增加 GUI 图标闪光，没有给 TaCZ 的三维枪身或附件增加新闪光材质。
 

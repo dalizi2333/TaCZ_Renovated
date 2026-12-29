@@ -2,13 +2,13 @@
 
 ## 从目标到绘制
 
-[宿主](../../src/main/java/com/tacz/guns/compat/meshloader/model/TaczPolyMeshGunModel.java)为当前光照档和格式记录不透明骨骼的遍历顺序。手部和世界分别持有布局。[绘制器](../../src/main/java/com/tacz/guns/compat/meshloader/render/PolyMeshGpuRenderer.java)直到 flush 才用物品目标查当前授权。世界按提交对象隔离。同一组中的目标、贴图、骨骼引用、顺序、数量或格式有一项不符就不接管。半透明骨骼和公开附件保留原路径。没有光照贴图、启用高倍镜孔外裁剪、镜内世界重绘时不走此替换。
+[宿主](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/model/TaczPolyMeshGunModel.java)为当前光照档和格式记录不透明骨骼的遍历顺序。手部和世界分别持有布局。[绘制器](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/PolyMeshGpuRenderer.java)直到 flush 才用物品目标查当前授权。世界按提交对象隔离。同一组中的目标、贴图、骨骼引用、顺序、数量或格式有一项不符就不接管。半透明骨骼和公开附件保留原路径。没有光照贴图、启用高倍镜孔外裁剪、镜内世界重绘时不走此替换。
 
-[ShaderMesh](../../src/main/java/com/tacz/guns/compat/meshloader/render/ShaderMesh.java)在首次使用时把 FWS1 的部件按宿主顺序写入同一个扩展实体缓冲。按实际顶点格式检查字节数，保留 UV1 的覆盖层和 UV2 的光照值。测试枪在写入资产时反转 Y 轴，上传时相应调整绕序。单色面四个 UV 相同，直接计算切线会退化，因此在同一个调色板纹素内展开一小块 UV，配合最近邻采样。已展开的 UV 保持各角点的映射。
+[ShaderMesh](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/ShaderMesh.java)在首次使用时把 FWS1 的部件按宿主顺序写入同一个扩展实体缓冲。按实际顶点格式检查字节数，保留 UV1 的覆盖层和 UV2 的光照值。测试枪在写入资产时反转 Y 轴，上传时相应调整绕序。单色面四个 UV 相同，直接计算切线会退化，因此在同一个调色板纹素内展开一小块 UV，配合最近邻采样。已展开的 UV 保持各角点的映射。
 
 手部和世界各自注册 Iris 管线。Iris 每个 pass 首笔绘制时读取模型视图与法线变换，故按骨骼分别执行 pass，用同一缓冲的不同起点和索引数绘制。每帧只更新变换。常规无光影路径继续使用 Flywheel 的刚性部件合批。[会话缓存](../../src/main/java/com/tacz/guns/client/renderer/item/ItemSkins.java)按资产和布局复用，顶点预算与普通网格共用 128 MiB。撤权、断线、资源重载和宿主布局退休均沿用原引用释放路径。
 
-[工作台](../../src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java)使用配套 Flywheel 的离屏入口，在世界和阴影阶段之外确认预览目标、深度和普通实体格式。只在能够提交授权网格时跳过配方原枪身。工作台保持独立照明，未增加世界光影后处理。
+[工作台](https://github.com/dalizi2333/TaCZ_Renovated/blob/3d71f297d199af2358b504a72341e6060c23622d/src/main/java/com/tacz/guns/compat/meshloader/render/FlywheelParts.java)使用配套 Flywheel 的离屏入口，在世界和阴影阶段之外确认预览目标、深度和普通实体格式。只在能够提交授权网格时跳过配方原枪身。工作台保持独立照明，未增加世界光影后处理。
 
 ## 本地接口依据
 

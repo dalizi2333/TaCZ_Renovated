@@ -1,5 +1,7 @@
 # YSM（Yes Steve Model）适配说明
 
+> 本分支的 26.1.2 YSM-AIC 使用独立 `ysm_aic` ID。TaCZ 已通过 NeoForge 手臂事件与运行时确认单臂绘制权，详见[发行和手臂契约](records/FLYWHEEL_INSTALL_26_1_2.md)。下文记录旧版 ModernYSM 的独立接口，不能用来判断 AIC 运行时状态。
+
 适配对象：[`hongshaoluobotou/ModernYSM`](https://github.com/hongshaoluobotou/ModernYSM) 的
 `port/26.3` 分支（Fabric/NeoForge，mod id **`yes_steve_model`**，MIT）。本页记录 **TaCZ 这一侧**做了什么、
 YSM 那一侧复原时必须对齐的契约，以及哪些结论**还没有实机验证**。

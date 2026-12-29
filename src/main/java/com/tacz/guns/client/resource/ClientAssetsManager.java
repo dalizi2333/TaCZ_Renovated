@@ -99,7 +99,7 @@ public enum ClientAssetsManager {
             attachmentVariantDisplay = remember(new DisplayManager<>(AttachmentDisplay.class, GSON, "display/attachment_variants", "AttachmentVariantDisplayLoader"));
             slotAdapterDisplay = remember(new DisplayManager<>(AttachmentDisplay.class, GSON, "display/slot_adapters", "SlotAdapterDisplayLoader"));
             blockDisplay = remember(new DisplayManager<>(BlockDisplay.class, GSON, "display/blocks", "BlockDisplayLoader"));
-            bedrockModel = remember(net.neoforged.fml.ModList.get().isLoaded("flywheel")
+            bedrockModel = remember(net.neoforged.fml.ModList.get().isLoaded("flywheel_aic")
                     ? new com.tacz.guns.resource.manager.IndexedBedrockManager(GSON)
                     : new LazyJsonDataManager<>(BedrockModelPOJO.class, GSON, "geo_models", "BedrockModelLoader",
                             id -> GunMod.MOD_ID.equals(id.getNamespace())));

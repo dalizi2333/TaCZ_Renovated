@@ -173,7 +173,7 @@ public final class PolyMeshGpuRenderer {
     @javax.annotation.Nullable
     public static Preview preview(PolyMeshModel model) {
         if (!Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
-                || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return null;
+                || !net.neoforged.fml.ModList.get().isLoaded("flywheel_aic")) return null;
         try {
             return FlywheelParts.preview(model);
         } catch (RuntimeException | LinkageError failure) {
@@ -190,7 +190,7 @@ public final class PolyMeshGpuRenderer {
                                        Map<String, BakedBone> out, boolean world) {
         if (batchUnavailable || !out.isEmpty() || format != DefaultVertexFormat.ENTITY || IrisCompat.isUsingRenderPack()
                 || !Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
-                || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return false;
+                || !net.neoforged.fml.ModList.get().isLoaded("flywheel_aic")) return false;
         try {
             HandBatch batch = FlywheelParts.bake(model, light, out, world);
             if (batch == null) return false;
@@ -326,7 +326,7 @@ public final class PolyMeshGpuRenderer {
     public static void indexShaderParts(PolyMeshModel model, int light, VertexFormat format, Map<String, BakedBone> bones) {
         if (format == DefaultVertexFormat.ENTITY || !IrisCompat.isUsingRenderPack()
                 || !Boolean.parseBoolean(System.getProperty("tacz.flywheel.enabled", "true"))
-                || !net.neoforged.fml.ModList.get().isLoaded("flywheel")) return;
+                || !net.neoforged.fml.ModList.get().isLoaded("flywheel_aic")) return;
         var order = new ArrayList<String>();
         model.visitBones(new PoseStack(), true, (name, pose) -> {
             if (bones.containsKey(name)) order.add(name);

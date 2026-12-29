@@ -37,13 +37,6 @@ public class GunMod {
 
     public GunMod(IEventBus modEventBus, ModContainer modContainer) {
         container = modContainer;
-        if (net.neoforged.fml.ModList.get().isLoaded("flywheel")) {
-            try {
-                com.tacz.guns.compat.meshloader.core.ServerSkinCompiler.install();
-            } catch (NoClassDefFoundError | NoSuchMethodError olderFlywheel) {
-                LOGGER.info("Server display compilation is unavailable on this Flywheel build");
-            }
-        }
         modContainer.registerConfig(ModConfig.Type.STARTUP, PreLoadConfig.spec, "tacz-pre.toml");
         modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.spec);
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.spec);
@@ -78,7 +71,7 @@ public class GunMod {
         AttachmentPropertyManager.registerModifier();
         // LRTactical is an internal layer of the tacz mod container, not a second mod.
         me.xjqsh.lrtactical.EquipmentMod.register(modEventBus);
-        LOGGER.info("TaCZ NeoForge 26.2 port R2 loading. modId={}", MOD_ID);
+        LOGGER.info("TaCZ-AIC NeoForge 26.1.2 loading. modId={}", MOD_ID);
     }
 
     private static void registerDefaultExtraGunPack() {

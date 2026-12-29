@@ -32,6 +32,12 @@ META-INF/licenses/LRTactical-Assets.NOTICE.md.
 Sibling project (Fabric 26.x / 1.21.11): TaCZ Refabricated Unofficial.
 '''
 
+[[mods]]
+modId="tacz_aic"
+version="${mod_version}"
+displayName="TaCZ-AIC"
+description="Flywheel-AIC integration for TaCZ: Renovated."
+
 [[mixins]]
 config="tacz.mixins.json"
 
@@ -68,6 +74,20 @@ file="META-INF/accesstransformer.cfg"
     type="required"
     versionRange="${minecraft_version_range}"
     ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="flywheel_aic"
+    type="required"
+    versionRange="[1.0.7,1.1)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.tacz_aic]]
+    modId="flywheel_aic"
+    type="required"
+    versionRange="[1.0.7,1.1)"
+    ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]

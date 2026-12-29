@@ -23,7 +23,7 @@ public final class ItemSkins {
     private ItemSkins() {}
 
     public static void setup() {
-        if (!ModList.get().isLoaded("flywheel")) return;
+        if (!ModList.get().isLoaded("flywheel_aic")) return;
         try {
             Bridge.register();
             enabled = true;

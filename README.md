@@ -11,6 +11,8 @@
 
 > **非官方社区移植，不是 TaCZ 官方发布，也未获 TACZ Dev Team 审核或背书。**
 
+本分支把 `tacz` 与 `tacz_aic` 放在同一个模组里。安装此版本时，客户端和专服都要单独安装 [Flywheel-AIC](https://github.com/dalizi2333/Flywheel-AIC)（`flywheel_aic` 版本 `[1.0.7,1.1)`）。官方 Flywheel 不提供扩展 ID。请移除另一份 TaCZ。Iris、Sodium、官方 Colorwheel 属于客户端可选项。
+
 本仓库把 TaCZ 移植到 **Minecraft 26.1.2 NeoForge**。游戏语义来自姊妹项目
 [TaCZ Refabricated Unofficial](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial)
 （Fabric 26.x / 1.21.11 移植）的 26.1.2 分支；本仓库当前源码版本为
@@ -83,7 +85,7 @@ Controllable、Shoulder Surfing、JEI/REI、Carry On、FirstPerson Model）的
 ComplementaryUnbound r5.8.1；贴图错误 / 投影错位 / PIP 冻结 / ESC 崩溃等本轮修复项均由
 实机发现；分项复测与未留档项见 MESH_LOADER.md §5 与发布公告「已知边界」）。
 
-**Flywheel 合批与单件外观（实验性，可选）**。装有配套 Flywheel 时，TML 可将普通受光裁切
+**Flywheel-AIC 合批与单件外观**。TML 可将普通受光裁切
 （lit cutout）中同纹理、骨骼齐全且顺序与烘焙一致的一组网格合为一次绘制。
 服务端可用 `tacz:display` 下发基础色和 GUI 图标，也可按宿主部件名替换[第一人称](docs/records/FLYWHEEL_HAND_26_1_2.md)、[地面掉落物与第三人称主手](docs/records/FLYWHEEL_WORLD_26_1_2.md)的合批网格。
 同型号的单把枪可以有[独立外观](docs/records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)。各客户端只按各自会话的授权显示。无权或断线后显示原外观，不借用同型号的通用皮肤。
@@ -263,7 +265,7 @@ zip 可以直接加载，也可以解压为目录。无论哪种形式，包根�
 
 桌面程序只需使用独立的 [tacz-model](docs/DEVELOPMENT.md#桌面模型库)。执行 `./gradlew -p model build` 即可生成 Java 21 的类库和源码包，无需安装 Minecraft 或 Flywheel。
 
-NeoForge 模组需要 JDK 25 和带 `RigidPartMesh` 和 `ItemSkinInstance` 的配套 Flywheel 本地 JAR。编译时需要此 JAR，玩家可选装。
+NeoForge 模组需要 JDK 25 和带 `RigidPartMesh` 和 `ItemSkinInstance` 的配套 Flywheel 本地 JAR。编译、测试和运行时都需要此独立 JAR，参见[发行契约](docs/records/FLYWHEEL_INSTALL_26_1_2.md)。
 可用 `-PflywheelJar` 指定路径，默认位置见[开发指南](docs/DEVELOPMENT.md)。
 
 ```bash

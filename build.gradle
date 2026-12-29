@@ -86,10 +86,9 @@ sourceSets {
     }
 }
 
-// The adapter is compiled against the companion build. Only the opt-in dev run puts it on the classpath.
+// External mod required in game and in development. Never include it in the TaCZ JAR.
 def flywheelJar = file(providers.gradleProperty("flywheelJar").getOrElse(
         "../Flywheel-gpu-item-vertices/neoforge/build/libs/flywheel-neoforge-1.0.7-mc26.1.jar"))
-def withFlywheel = providers.gradleProperty("withFlywheel").isPresent()
 def probeYsmJar = providers.gradleProperty("probeYsmJar")
 def subdivisions = providers.gradleProperty("probeSubdivisions").getOrElse("1")
 tasks.named("compileJava") {
@@ -154,7 +153,7 @@ neoForge {
             systemProperty "tacz.flywheel.asset", providers.gradleProperty("skinDigest").getOrElse("")
             systemProperty "tacz.flywheel.joint", probeYsmJar.isPresent().toString()
             systemProperty "tacz.flywheel.skins", providers.gradleProperty("probeSkins").getOrElse("false")
-            systemProperty "tacz.flywheel.probe", providers.gradleProperty("probeBackend").getOrElse(withFlywheel ? "flywheel" : "tml")
+            systemProperty "tacz.flywheel.probe", providers.gradleProperty("probeBackend").getOrElse("flywheel")
             systemProperty "tacz.flywheel.subdivisions", subdivisions
             systemProperty "tacz.flywheel.measure", providers.gradleProperty("probeMeasure").getOrElse("false")
             systemProperty "tacz.flywheel.enabled", providers.gradleProperty("probeEnabled").getOrElse("true")
@@ -231,7 +230,8 @@ configurations {
 // extra Maven fetch). Filename = artifact-id, MD5 = version.
 dependencies {
     compileOnly files(flywheelJar)
-    if (withFlywheel) localRuntime files(flywheelJar)
+    localRuntime files(flywheelJar)
+    testRuntimeOnly files(flywheelJar)
     if (probeYsmJar.isPresent()) localRuntime files(probeYsmJar.get())
 }
 

@@ -16,6 +16,8 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
+import com.tacz.guns.compat.ysm.YsmCompat;
+import dev.engine_room.flywheel.api.skin.ArmSubmission;
 import net.minecraft.world.entity.player.PlayerModelPart;
 
 import java.lang.reflect.InvocationTargetException;
@@ -139,14 +141,17 @@ public final class RenderHelper {
                 ? wrapForScopeClip(collector, skinTexture)
                 : collector;
         com.tacz.guns.compat.firstperson.FirstPersonAnimationCompat.beginDirectArmRender();
-        try {
+        // The NeoForge arm event fires inside AvatarRenderer. Keep the gun and attachments
+        // here even if a model renderer draws this arm. Clipped optics need the host material.
+        try (var arm = ArmSubmission.begin(matrixStack, hand, !clipToScopeExterior && YsmCompat.isEnabled())) {
             if (hand == HumanoidArm.RIGHT) {
                 renderer.renderRightHand(matrixStack, target, combinedLight, skinTexture,
-                        player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+                        player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE), player);
             } else {
                 renderer.renderLeftHand(matrixStack, target, combinedLight, skinTexture,
-                        player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+                        player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE), player);
             }
+            if (arm.claimed()) return;
             // 【手臂对齐修复】中和 vanilla 1.21.9+ 的 zRot=±0.1，见本方法第 6 轮注释。
             resetFirstPersonArmLean(renderer);
             float gain = ViewmodelFlash.gain();
