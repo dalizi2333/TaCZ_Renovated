@@ -3,8 +3,6 @@ package com.tacz.guns.compat.iris;
 import com.tacz.guns.GunMod;
 import com.tacz.guns.client.render.scope.ScopePipRerender;
 import com.tacz.guns.config.client.RenderConfig;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
 
 import java.lang.reflect.Field;
@@ -55,9 +53,8 @@ import java.util.Map;
  * </ul>
  *
  * <p>NeoForge 26.1.2 适配：{@code FabricLoader.isModLoaded} → {@code ModList.get().isLoaded}；
- * {@code @Environment(EnvType.CLIENT)} → {@code @OnlyIn(Dist.CLIENT)}。其余原样移植。
+ * 只从客户端瞄具渲染入口调用。
  */
-@OnlyIn(Dist.CLIENT)
 public final class IrisScopePipelineCompat {
 
     private static final String NAMESPACED_ID = "net.irisshaders.iris.shaderpack.materialmap.NamespacedId";

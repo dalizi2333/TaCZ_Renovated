@@ -3,8 +3,6 @@ package cn.sh1rocu.tacz.compat.meshloader.render;
 import cn.sh1rocu.tacz.compat.meshloader.config.PolyRenderPolicy;
 import cn.sh1rocu.tacz.compat.meshloader.core.PolyMeshModel;
 import com.tacz.guns.compat.iris.IrisCompat;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
 
 import java.util.Collections;
@@ -25,7 +23,6 @@ import java.util.WeakHashMap;
  * NeoForge {@code RenderFrameEvent.Pre}（同为渲染帧首、每反射一次），
  * {@code FabricLoader.isModLoaded} → {@code ModList.get().isLoaded}。</p>
  */
-@OnlyIn(Dist.CLIENT)
 public final class ShaderStateTracker {
 
     private static final boolean IRIS_LOADED =

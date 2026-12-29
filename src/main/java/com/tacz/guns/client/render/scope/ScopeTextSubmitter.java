@@ -5,8 +5,6 @@ import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.tacz.guns.GunMod;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.TextRenderable;
@@ -65,7 +63,6 @@ import java.util.Map;
  * 掩码不可用时调用方回退 vanilla {@code submitText} —— 文字特性坏掉最多回到
  * 「边缘可能溢出」的旧行为，不会画错、不会丢字。
  */
-@OnlyIn(Dist.CLIENT)
 public final class ScopeTextSubmitter {
 
     /**
