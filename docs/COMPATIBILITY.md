@@ -1,27 +1,20 @@
 # 兼容性
 
-适用版本：Minecraft 26.1.2 + NeoForge 26.1.2.x。本 mod **无必装前置**。
+当前版本：`1.2.0+neoforge.26.1.2.R1-hotfix`（2026-12-27 热修；2026-12-28 修复重发；2026-12-29 BURST 第二轮同版本重发）。适用版本：Minecraft 26.1.2 + NeoForge 26.1.2.x（基线 `26.1.2.97`）+ Java 25。本 mod **无必装前置**。
+
+> 当前版本说明：1.2.0 R1-hotfix 由 CI 构建/门禁验证，2026-12-28 弹药事务修复在真实 NeoForge 26.1.2.97 的本机 `unitTest` 环境测试过（`AmmoSourceRegistryTest` 6/6、`ScriptManagerTest` 5/5）；本轮未新做游戏内/专服/GPU/光影实机，Powah 同包未测。下文较早的实测记录仅说明历史验证范围，当前口径以根 [`README.md`](../README.md) §7 与 GitHub Release 为准。
 
 ## 枪包
 
-- 兼容按 TaCZ **1.1.8** 制作的枪包，`tacz >= 1.1.8` 依赖检查照常通过。
-- 默认枪包随 jar 附带，首次启动解压到 `游戏目录/tacz/`。
-- **Lua `string` 标准库（R3）**：补回 `string.*` 与字符串方法式调用所需的库加载，
-  已通过 Java 25 下独立 Lua 回归；本项随本线 **R3 修复由维护者确认实机测试 PASS**
-  （2026-09-07），确认与范围见
-  [`records/R3_CONFIRMATION_2612_20260907.md`](records/R3_CONFIRMATION_2612_20260907.md)。
-  不据此宣称所有枪包及其版本均已验收，也不把旧 R2 jar 视为包含此修复。
-  本线仍使用 LuaJ 3.0.1，未证明与官方 Figura fork 全部行为等价；原始 API 证据见
-  [`records/SCRIPT_STRINGLIB_RESTORE_2612_20260906.md`](records/SCRIPT_STRINGLIB_RESTORE_2612_20260906.md)。
-- **依赖 `lrtactical` 的内容包**：R2 起内置 **LRTactical 全量模块**（144 类：
-  throwable/melee/detonator/consumable、`flash_shield`、`Backstab` 附魔、`BurnedEffect` /
-  `EffectCureProtection`、屏震、PAL 第三人称动画；`src/lrtactical_assets/resources` 273 文件 +
-  主资源 34 文件；同步协议 **`lr2`**，混合 `lr1`/`lr2` 端不能互解）。原作美术/音频为
-  All Rights Reserved，按 `LICENSES/LRTactical-Assets.NOTICE.md` 可撤回声明随 jar 附带。
-  R1 的框架层曾通过单机+专服验收（[`records/LR2_INVENTORY.md`](records/LR2_INVENTORY.md)）；
-  **R2 新增的全量内容只通过 CI 构建与静态门禁，未实机**。
+- 本线按 TaCZ **1.2.0** 核心版本构建：`tacz >=1.1.8` 与 `>=1.2.0` 谓词照常通过；**只写死 `[1.1.8]` 的精确版本约束不再匹配**（1.2.0 内容基线的预期语义）。
+- 默认枪包随 jar 附带，首次启动解压到 `游戏目录/tacz/`；旧布局枪包请先备份到 `tacz_backup/` 再执行 `/tacz convert`，转换器不保证修复所有旧脚本/资源差异。
+- **Lua 脚本**：本线使用 LuaJ 3.0.1；补回 `string.*` 标准库与字符串方法式调用，通过 Java 25 下独立 Lua 回归（历史 R3 实机确认记录见 [`records/R3_CONFIRMATION_2612_20260907.md`](records/R3_CONFIRMATION_2612_20260907.md)）；未证明与官方 Figura fork 全部行为等价。
+- **依赖 `lrtactical` 的内容包**：1.2.0 起内置 **LRTactical 全量模块**（144 类：throwable / melee / detonator / consumable、`flash_shield`、`Backstab` 附魔、`BurnedEffect` / `EffectCureProtection`、屏震、PAL 第三人称动画；同步协议 `lr2`，混合 `lr1` / `lr2` 端不能互解）。原作美术/音频为 All Rights Reserved，按 [`LICENSES/LRTactical-Assets.NOTICE.md`](../LICENSES/LRTactical-Assets.NOTICE.md) 随 jar 附带；本轮未逐项重测 LR 全量，历史记录见 `docs/records/`。
+- Minecraft 版本依赖按 `26.1.2` 精确匹配；依赖 Arcana 的内容不受支持。
 
 ## 可选 mod
+
+> 下表为历史兼容性记录汇总；本轮未新做可选 Mod 运行时矩阵，标为“可用”的条目不代表已在 1.2.0 R1-hotfix 上逐项复测。
 
 | Mod | 状态 | 验证版本 | 说明 |
 |---|---|---|---|
