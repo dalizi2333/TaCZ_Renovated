@@ -46,6 +46,11 @@ final class GunRigBaker {
             mesh.loadPolyMesh(PolyMeshSupport.toGeoPath(id));
         }
         if (external) {
+            // Some plain LOD JSONs also use the poly wrapper. Opt in only if no poly mesh exists.
+            if (rig.getClass() == BedrockGunModel.class
+                    || rig.getClass() == TaczPolyMeshGunModel.class && !((TaczPolyMeshGunModel) rig).hasPolyMesh()) {
+                rig.configureWorldCubes(lod);
+            }
             rig.setRenderHand(false);
             rig.cleanAnimationTransform(); // also hide the reload-only additional magazine
             if (display.getTextShows() != null) display.getTextShows().keySet().forEach(name ->

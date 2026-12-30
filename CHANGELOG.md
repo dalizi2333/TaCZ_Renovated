@@ -5,8 +5,10 @@
 
 ## 1.2.0+neoforge.26.1.2.R1-hotfix — 2026-12-27 热修；2026-12-28 修复重发；2026-12-29 BURST 第二轮同版本重发
 
+- **加载器** 配套开发分支默认使用 NeoForge 26.1.2.126，避免 Gradle 单测加载后端时版本过低。
+- **方块枪身** 地面和第三人称对适用的高细节枪身复用静态网格。保留逐部件光照与附件，修正掉落枪械的包围盒偏高。配套 `flywheel_aic [1.0.7.4,1.1)` 双端必装。见[对照记录](docs/records/FLYWHEEL_WORLD_CUBES_26_1_2.md)。
 - **联调记录** 增加官方 PAL 与 YSM-AIC 的[动作验证](docs/records/FLYWHEEL_ACTIONS_26_1_2.md)，覆盖本机与旁观玩家。TaCZ 继续驱动原有四层动作。
-- **逐枪外观** 持枪打开 `/tacz_skins` 可以预览带附件的本地外观，按物品实例应用与记忆，也可从服务端授权目录选择。修正离屏预览枪身透明度写入。要求独立安装 `flywheel_aic` 1.0.7.1 至 1.1 之前的版本。[验收记录](docs/records/FLYWHEEL_WARDROBE_26_1_2.md)。
+- **逐枪外观** 持枪打开 `/tacz_skins` 可以预览带附件的本地外观，按物品实例应用与记忆，也可从服务端授权目录选择。修正离屏预览枪身透明度写入。要求独立安装 `flywheel_aic` 1.0.7.4 至 1.1 之前的版本。[验收记录](docs/records/FLYWHEEL_WARDROBE_26_1_2.md)。
 - **Flywheel-AIC 分支** 集成上游 R1-hotfix。保留 `tacz`，同一 JAR 增加 `tacz_aic`，双端需要独立安装 `flywheel_aic`。TML 迁入上游新包路径。识别 `ysm_aic` 并通过单次手臂提交确认绘制权。[构建及验收记录](docs/records/FLYWHEEL_INSTALL_26_1_2.md)。
 
 > **2026-12-28 同版本修复重发**：修复 `AmmoSourceRegistry.hasAmmo` 内联 `Transaction.openRoot()` 从不关闭也不回滚的事务泄漏（旧写法每次散弹检查实扣 1 发，并把未关闭的根事务留在当前线程栈上，导致随后 TACZ 自身或 Powah 等 mod 在该线程调用 `openRoot()` 抛 `IllegalStateException`）。真实 NeoForge `26.1.2.97` 本机 `unitTest` 环境 `AmmoSourceRegistryTest` 6/6、`ScriptManagerTest` 5/5 通过；游戏内与 Powah 同包尚未实机验证。

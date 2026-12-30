@@ -17,6 +17,17 @@ public class BedrockPolygon {
         this.present = false;
     }
 
+    BedrockPolygon(BedrockPolygon source, com.mojang.blaze3d.vertex.PoseStack.Pose local) {
+        present = source.present;
+        normal = new Vector3f(source.normal).mul(local.normal());
+        vertices = new BedrockVertex[source.vertices.length];
+        for (int i = 0; i < vertices.length; i++) {
+            var v = source.vertices[i];
+            var position = new Vector3f(v.pos).mul(1f / 16f).mulPosition(local.pose()).mul(16f);
+            vertices[i] = new BedrockVertex(position, v.u, v.v);
+        }
+    }
+
     public boolean isPresent() {
         return present;
     }

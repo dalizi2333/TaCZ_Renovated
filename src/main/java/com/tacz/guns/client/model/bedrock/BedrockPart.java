@@ -39,6 +39,7 @@ public class BedrockPart {
     private float initRotX;
     private float initRotY;
     private float initRotZ;
+    StaticGunCube worldCube;
 
     public BedrockPart(@Nullable String name) {
         this.name = name;

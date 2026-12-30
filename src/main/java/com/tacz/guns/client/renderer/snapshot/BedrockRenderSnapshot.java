@@ -9,6 +9,7 @@ import com.tacz.guns.client.model.IMirrorGeometry;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import com.tacz.guns.client.model.bedrock.BedrockCube;
+import com.tacz.guns.client.model.bedrock.StaticGunCube;
 import com.tacz.guns.client.model.bedrock.BedrockModel;
 import com.tacz.guns.client.model.bedrock.BedrockPart;
 import com.tacz.guns.client.model.bedrock.IlluminatedMaterials;
@@ -80,8 +81,15 @@ public final class BedrockRenderSnapshot {
                                                  float green,
                                                  float blue,
                                                  float alpha) {
+        return capture(model, rootPose, displayContext, light, overlay, red, green, blue, alpha, false);
+    }
+
+    public static BedrockRenderSnapshot capture(BedrockModel model, PoseStack rootPose, ItemDisplayContext displayContext,
+                                                 int light, int overlay, float red, float green, float blue, float alpha,
+                                                 boolean foldLeaves) {
         PoseStack working = copyOf(rootPose);
         Builder builder = new Builder(displayContext, overlay, red, green, blue, alpha);
+        builder.foldLeaves = foldLeaves;
         for (BedrockPart part : model.getShouldRender()) {
             builder.capturePart(part, working, light, false);
         }
@@ -214,6 +222,14 @@ public final class BedrockRenderSnapshot {
 
     public void write(VertexConsumer consumer) { write(consumer, 0, drawCommands.size()); }
 
+    List<DrawCommand> commands() { return drawCommands; }
+
+    /** Dispatch a stock gun body from its world custom-geometry callback. */
+    public void writeWorldGun(ItemDisplayContext context, RenderType type, VertexConsumer consumer, boolean accepted) {
+        if (BedrockWorldCubes.worldContext(context)) BedrockWorldCubes.write(this, drawCommands, context, type, consumer, accepted);
+        else write(consumer);
+    }
+
     public void writeFilteredReticle(VertexConsumer consumer, @Nullable Matrix4fc clip, int width, int height) {
         ReticleCoverage.write(drawCommands, consumer, clip, width, height);
     }
@@ -274,6 +290,7 @@ public final class BedrockRenderSnapshot {
         private final List<IFunctionalSubmitter.SubmitTask> functionalTasks = new ArrayList<>();
         private int skippedFunctionalNodes;
         private int firstUnshaded = -1;
+        private boolean foldLeaves;
 
         private Builder(ItemDisplayContext displayContext,
                         int overlay,
@@ -298,16 +315,34 @@ public final class BedrockRenderSnapshot {
             if (!part.visible) {
                 return;
             }
-            if (!part.cubes.isEmpty()) {
-                if (unshaded && firstUnshaded < 0) firstUnshaded = commands.size();
-                PoseStack.Pose current = poseStack.last();
-                this.commands.add(new DrawCommand(
-                        current.pose(), current.normal(), part.cubes,
-                        partLight, this.overlay, this.red, this.green, this.blue, this.alpha, unshaded));
+            if (!foldLeaves) {
+                append(part.cubes, poseStack, partLight, unshaded);
+                for (BedrockPart child : part.children) {
+                    capturePart(child, poseStack, partLight, unshaded);
+                }
+                return;
             }
+            List<BedrockCube> pending = part.cubes;
             for (BedrockPart child : part.children) {
-                capturePart(child, poseStack, partLight, unshaded);
+                var leaf = StaticGunCube.fold(child);
+                if (leaf != null) {
+                    if (pending == part.cubes || pending.isEmpty()) pending = new ArrayList<>(pending);
+                    pending.add(leaf);
+                } else {
+                    append(pending, poseStack, partLight, unshaded);
+                    pending = List.of();
+                    capturePart(child, poseStack, partLight, unshaded);
+                }
             }
+            append(pending, poseStack, partLight, unshaded);
+        }
+
+        private void append(List<BedrockCube> cubes, PoseStack poseStack, int light, boolean unshaded) {
+            if (cubes.isEmpty()) return;
+            if (unshaded && firstUnshaded < 0) firstUnshaded = commands.size();
+            PoseStack.Pose current = poseStack.last();
+            commands.add(new DrawCommand(current.pose(), current.normal(), cubes, light, overlay,
+                    red, green, blue, alpha, unshaded));
         }
 
         private void capturePart(BedrockPart part, PoseStack poseStack, int inheritedLight, boolean inheritedUnshaded) {

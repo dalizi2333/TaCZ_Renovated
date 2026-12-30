@@ -1,6 +1,6 @@
 # 兼容性
 
-当前版本：`1.2.0+neoforge.26.1.2.R1-hotfix`（2026-12-27 热修；2026-12-28 修复重发；2026-12-29 BURST 第二轮同版本重发）。适用版本：Minecraft 26.1.2 + NeoForge 26.1.2.x（基线 `26.1.2.97`）+ Java 25。本分支双端均需独立安装提供 `flywheel_aic` 版本 `[1.0.7.1,1.1)` 的 Flywheel-AIC。
+当前版本：`1.2.0+neoforge.26.1.2.R1-hotfix`（2026-12-27 热修；2026-12-28 修复重发；2026-12-29 BURST 第二轮同版本重发）。适用版本：Minecraft 26.1.2 + NeoForge 26.1.2.x（AIC 基线 `26.1.2.126`）+ Java 25。本分支双端均需独立安装提供 `flywheel_aic` 版本 `[1.0.7.4,1.1)` 的 Flywheel-AIC。
 
 > 上游版本说明：1.2.0 R1-hotfix 由 CI 构建/门禁验证，2026-12-28 弹药事务修复在真实 NeoForge 26.1.2.97 的本机 `unitTest` 环境测试过（`AmmoSourceRegistryTest` 6/6、`ScriptManagerTest` 5/5）；上游该轮未新做游戏内/专服/GPU/光影实机，Powah 同包未测。下文较早的实测记录仅说明历史验证范围，当前口径以根 [`README.md`](../README.md) §7 与 GitHub Release 为准。
 
@@ -27,7 +27,7 @@
 | Controllable | ✅ 可用 | 0.26.0 | 手柄开火/瞄准/换弹按键 |
 | Shoulder Surfing Reloaded | ✅ 可用 | 5.0.10 | 越肩视角插件与准星 |
 | Iris | ✅ 可用 | — | 光影下的瞄具与第一人称渲染（反射接入，不装则不加载） |
-| [Flywheel-AIC](records/FLYWHEEL_INSTALL_26_1_2.md) | 双端必装 | 扩展 ID 1.0.7.1 配套构建（含 `RigidPartMesh`、`ItemSkinInstance` 和[资产接口](records/FLYWHEEL_ASSETS_26_1_2.md)） | [第一人称](records/FLYWHEEL_HAND_26_1_2.md)、[地面与第三人称主手](records/FLYWHEEL_WORLD_26_1_2.md)仅合批 TML 普通 lit cutout 的同纹理完整有序组。[Iris 光影](records/FLYWHEEL_IRIS_26_1_2.md)下手部与世界枪身按骨骼绘制独立网格，半透明层保留宿主。[拾取衔接](records/FLYWHEEL_PICKUP_26_1_2.md)需要世界 GPU 路径和当前模型授权。`tacz:display` 支持基础色、GUI 图标和合批组网格替换。配套 `SkinTextures.installItem` 和 `RigidPartMesh.cutoutBuilder` 分别提供 [FWS2 材质与开镜裁剪](records/FLYWHEEL_S3_26_1_2.md)。[工作台预览](records/FLYWHEEL_PREVIEW_26_1_2.md)已实测配方产物的纯材质和独立不透明网格。[单件标记](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)按当前客户端授权独立查找。[共享网格](records/FLYWHEEL_SHARED_MESH_26_1_2.md)要求配套版本对同一资产复用对象。[逐枪外观](records/FLYWHEEL_WARDROBE_26_1_2.md)允许玩家本地选择或按服务器授权自选，断线释放会话外观。`-Dtacz.flywheel.enabled=false` 关闭网格适配。 |
+| [Flywheel-AIC](records/FLYWHEEL_INSTALL_26_1_2.md) | 双端必装 | 扩展 ID 1.0.7.4 配套构建（含 `RigidPartMesh`、`ItemSkinInstance` 和[资产接口](records/FLYWHEEL_ASSETS_26_1_2.md)） | [方块枪身](records/FLYWHEEL_WORLD_CUBES_26_1_2.md)支持地面和第三人称的近景高模。[第一人称](records/FLYWHEEL_HAND_26_1_2.md)、[地面与第三人称主手](records/FLYWHEEL_WORLD_26_1_2.md)仅合批 TML 普通 lit cutout 的同纹理完整有序组。[Iris 光影](records/FLYWHEEL_IRIS_26_1_2.md)下手部与世界枪身按骨骼绘制独立网格，半透明层保留宿主。[拾取衔接](records/FLYWHEEL_PICKUP_26_1_2.md)需要世界 GPU 路径和当前模型授权。`tacz:display` 支持基础色、GUI 图标和合批组网格替换。配套 `SkinTextures.installItem` 和 `RigidPartMesh.cutoutBuilder` 分别提供 [FWS2 材质与开镜裁剪](records/FLYWHEEL_S3_26_1_2.md)。[工作台预览](records/FLYWHEEL_PREVIEW_26_1_2.md)已实测配方产物的纯材质和独立不透明网格。[单件标记](records/FLYWHEEL_ITEM_INSTANCE_26_1_2.md)按当前客户端授权独立查找。[共享网格](records/FLYWHEEL_SHARED_MESH_26_1_2.md)要求配套版本对同一资产复用对象。[逐枪外观](records/FLYWHEEL_WARDROBE_26_1_2.md)允许玩家本地选择或按服务器授权自选，断线释放会话外观。`-Dtacz.flywheel.enabled=false` 关闭网格适配。 |
 | JEI | ✅ 可用 | 29.29.0.77 | 配方查看 |
 | REI | ✅ 可用 | 26.1.2 对应版 | 配方查看 |
 | Carry On | ✅ 可用 | — | 搬运枪械工作台等方块 |

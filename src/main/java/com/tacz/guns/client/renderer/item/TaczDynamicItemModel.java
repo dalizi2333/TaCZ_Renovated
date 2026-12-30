@@ -21,6 +21,7 @@ import net.minecraft.client.resources.model.ResolvedModel;
 import net.minecraft.client.resources.model.sprite.TextureSlots;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
@@ -79,33 +80,9 @@ public final class TaczDynamicItemModel implements ItemModel {
      * <p>注意 {@code items/*.json} 里的 {@code "oversized_in_gui": true} 只是允许
      * 超框绘制，真正决定走哪条路径的是这里的包围盒尺寸。</p>
      *
-     * <h2>为什么 Y 是 [0, 1] 而不是对称的 [-0.5, +0.5]</h2>
-     *
-     * <p>这里同时受<b>两条互相冲突</b>的 26.2 约束，必须同时满足：</p>
-     *
-     * <p><b>约束一（GUI）</b>：如上所述，{@code calculateOversizedItemBounds} 按
-     * {@code ceil(getXsize()*16) &gt; 16 || ceil(getYsize()*16) &gt; 16} 判定 oversized。
-     * 因此包围盒每条<b>边长</b>都必须 ≤ 1.0。</p>
-     *
-     * <p><b>约束二（掉落物）</b>：{@code ItemEntityRenderer#submit} 里有
-     * <pre>
-     * AABB aabb = state.item.getModelBoundingBox();
-     * poseStack.translate(0, -aabb.minY() * ... + 0.0625F, 0);
-     * </pre>
-     * 也就是掉落物的抬升高度<b>直接由 {@code minY} 决定</b>：
-     * vanilla 用它把模型底面顶到地面上方 1/16 格。</p>
-     *
-     * <p>原先 Y 取 ±0.5 时 {@code minY = -0.5}，于是每个 TACZ 掉落物都被
-     * <b>无条件额外抬高 0.5 格（8 像素）</b>，与模型实际大小无关 ——
-     * 表现就是地上的枪、弹药盒等全都浮得过高。1.21.1 的
-     * {@code ItemEntityRenderer} 没有这个基于包围盒的补偿（它用固定的
-     * {@code 0.25F} 之类常量），所以这是一个纯粹由跨版本机制变化引入的回归，
-     * 而不是哪个数值被写错了。</p>
-     *
-     * <p>把 Y 改成 {@code [0, 1]} 后：边长仍是 1.0（约束一继续满足，GUI 不变），
-     * 而 {@code minY = 0} 让抬升量回落到 vanilla 的 {@code 0.0625}（约束二满足）。
-     * XZ 保持 ±0.5 不动 —— 它们只参与约束一，且旋转时以模型原点为中心，
-     * 对称范围才是对的。</p>
+     * <p>这是通用渲染与 GUI 的尺寸代理。26.1.2 的 visitExtents 同样执行
+     * ItemTransform，包括 (-0.5, -0.5, -0.5) 的平移。真实枪械掉落物另设
+     * 以 (0.5, 0.5, 0.5) 为中心的包围盒，避免按整块物品抬升。</p>
      */
     private static final Supplier<Vector3fc[]> EXTENTS = () -> new Vector3fc[]{
             new Vector3f(-0.5F, 0.0F, -0.5F),
@@ -117,6 +94,20 @@ public final class TaczDynamicItemModel implements ItemModel {
             new Vector3f(0.5F, 1.0F, -0.5F),
             new Vector3f(0.5F, 1.0F, 0.5F)
     };
+
+    // ItemEntityRenderer adds -minY + 1/16, then the vanilla bob. A 3/16 half-height
+    // restores a quarter-block resting origin for a gun. The fallback card is 3/4 tall.
+    // Keep the same proxy for every skin and attachment, even while the external rig loads.
+    private static final Supplier<Vector3fc[]> GUN_DROP = () -> dropBox(3 / 16f);
+    private static final Supplier<Vector3fc[]> CARD_DROP = () -> dropBox(3 / 8f);
+
+    private static Vector3fc[] dropBox(float radiusY) {
+        Vector3fc[] box = new Vector3fc[8];
+        for (int i = 0; i < box.length; i++) {
+            box[i] = new Vector3f(i & 1, 0.5f + ((i & 2) == 0 ? -radiusY : radiusY), (i >> 2) & 1);
+        }
+        return box;
+    }
 
     private final ModelRenderProperties properties;
     private final Matrix4fc transformation;
@@ -151,11 +142,13 @@ public final class TaczDynamicItemModel implements ItemModel {
             }
         }
 
-        layer.setExtents(EXTENTS);
         layer.setLocalTransform(this.transformation);
         this.properties.applyToLayer(layer, displayContext);
 
         Identifier sprite = DroppedGunSprite.select(stack, displayContext, owner);
+        boolean gunDrop = displayContext == ItemDisplayContext.GROUND && owner instanceof ItemEntity
+                && BuiltinItemRendererRegistry.INSTANCE.get(stack.getItem()) instanceof GunItemRendererWrapper;
+        layer.setExtents(gunDrop ? (sprite == null ? GUN_DROP : CARD_DROP) : EXTENTS);
         if (sprite != null) {
             sprite = ItemSkins.texture(stack, sprite, true);
             // Freeze only the appearance, not the entity, a mutable stack, or a high-detail rig.

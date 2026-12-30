@@ -79,14 +79,14 @@ file="META-INF/accesstransformer.cfg"
 [[dependencies.${mod_id}]]
     modId="flywheel_aic"
     type="required"
-    versionRange="[1.0.7.1,1.1)"
+    versionRange="[1.0.7.4,1.1)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.tacz_aic]]
     modId="flywheel_aic"
     type="required"
-    versionRange="[1.0.7.1,1.1)"
+    versionRange="[1.0.7.4,1.1)"
     ordering="AFTER"
     side="BOTH"
 

@@ -3,6 +3,7 @@ package com.tacz.guns.client.model.bedrock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.tacz.guns.client.model.IFunctionalRenderer;
+import com.tacz.guns.client.renderer.snapshot.BedrockWorldCubes;
 import com.tacz.guns.client.renderer.snapshot.BedrockRenderSnapshot;
 import com.tacz.guns.client.resource.pojo.model.*;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,11 @@ import java.util.*;
 
 public class BedrockModel {
     public static BedrockModel dummyModel = new BedrockModel();
+    private BedrockWorldCubes.Plan worldCubes;
+
+    public void configureWorldCubes(boolean lod) {
+        worldCubes = new BedrockWorldCubes.Plan(lod);
+    }
     /**
      * 存储 ModelRender 子模型的 HashMap
      */
@@ -372,15 +378,22 @@ public class BedrockModel {
     public void submit(PoseStack poseStack, ItemDisplayContext transformType, SubmitNodeCollector collector, RenderType renderType, int light, int overlay, float red, float green, float blue, float alpha) {
         // Extraction happens now; the delayed callback receives immutable matrices rather than the
         // shared BedrockPart objects that cleanAnimationTransform() or another entity can mutate.
-        BedrockRenderSnapshot snapshot = BedrockRenderSnapshot.capture(
-                this, poseStack, transformType, light, overlay, red, green, blue, alpha
-        );
+        boolean worldGun = worldCubes != null && BedrockWorldCubes.worldContext(transformType);
+        boolean candidate = worldGun && worldCubes.candidate(renderType);
+        BedrockRenderSnapshot snapshot = BedrockRenderSnapshot.capture(this, poseStack, transformType,
+                light, overlay, red, green, blue, alpha, candidate && worldCubes.fold());
 
         if (!snapshot.isEmpty()) {
             // Matrices in the snapshot already include the complete incoming item/entity pose.
             // Submit from an identity stack to avoid applying that root transform twice.
             PoseStack identity = new PoseStack();
-            collector.submitCustomGeometry(identity, renderType, (entryPose, consumer) -> snapshot.write(consumer));
+            if (worldGun) {
+                boolean accepted = candidate && worldCubes.accept(snapshot);
+                collector.submitCustomGeometry(identity, renderType, (entryPose, consumer) ->
+                        snapshot.writeWorldGun(transformType, renderType, consumer, accepted));
+            } else {
+                collector.submitCustomGeometry(identity, renderType, (entryPose, consumer) -> snapshot.write(consumer));
+            }
         }
         snapshot.submitFunctionalTasks(collector);
 
